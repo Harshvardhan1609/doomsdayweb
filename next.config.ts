@@ -5,13 +5,25 @@ const withNextIntl = createNextIntlPlugin('./i18n/request.ts');
 
 const isProd = process.env.NODE_ENV === 'production';
 
+const supabaseOrigin = (() => {
+  const raw = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!raw) return 'https://*.supabase.co';
+  try {
+    return new URL(raw).origin;
+  } catch {
+    return 'https://*.supabase.co';
+  }
+})();
+
+const supabaseWsOrigin = supabaseOrigin.replace(/^https:/, 'wss:');
+
 const cspDirectives = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isProd ? '' : " 'unsafe-eval'"}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  `img-src 'self' data: blob: ${supabaseOrigin}`,
   "font-src 'self' data:",
-  "connect-src 'self'",
+  `connect-src 'self' ${supabaseOrigin} ${supabaseWsOrigin}`,
   "media-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",
