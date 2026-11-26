@@ -9,7 +9,10 @@ export type OutboxTemplateKey =
   | 'approval_hold_invitation'
   | 'hold_expiring'
   | 'waitlist_offer'
-  | 'schedule_change';
+  | 'schedule_change'
+  | 'payment_receipt'
+  | 'refund_initiated'
+  | 'transfer_completed';
 
 interface RenderedEmail {
   subject: string;
@@ -74,6 +77,24 @@ export function renderTransactionalTemplate(
       subjectHi: `[SINVERSE DOOMSDAY] समय-सारणी अद्यतन सूचना (${ref})`,
       bodyEn: `A proposed schedule adjustment affects your saved/registered session. ${note || 'Review /schedule for updated IST timings.'}`,
       bodyHi: `आपकी चयनित श्रेणी के समय में प्रस्तावित परिवर्तन हुआ है। कृपया /schedule पर अद्यतन समय देखें।`,
+    },
+    payment_receipt: {
+      subjectEn: `[SINVERSE DOOMSDAY] Payment Receipt & Digital Pass Issued (${String(payload.ticketCode ?? ref)})`,
+      subjectHi: `[SINVERSE DOOMSDAY] भुगतान रसीद और डिजिटल पास जारी (${String(payload.ticketCode ?? ref)})`,
+      bodyEn: `Payment received${totalInr ? ` (${totalInr} INR)` : ''}. Your opaque digital festival pass ${String(payload.ticketCode ?? '')} is now available in your dashboard.`,
+      bodyHi: `भुगतान प्राप्त हुआ${totalInr ? ` (${totalInr} INR)` : ''}। आपका डिजिटल पास ${String(payload.ticketCode ?? '')} डैशबोर्ड में उपलब्ध है।`,
+    },
+    refund_initiated: {
+      subjectEn: `[SINVERSE DOOMSDAY] Refund Queued (${ref})`,
+      subjectHi: `[SINVERSE DOOMSDAY] धनवापसी प्रक्रिया प्रारंभ (${ref})`,
+      bodyEn: `Refund initiated${totalInr ? ` (${totalInr} INR)` : ''}. ${note || 'Approved refunds settle through Razorpay back to your original payment source.'}`,
+      bodyHi: `धनवापसी प्रक्रिया प्रारंभ हुई है${totalInr ? ` (${totalInr} INR)` : ''}। ${note || 'धनराशि मूल भुगतान माध्यम पर वापस आएगी।'}`,
+    },
+    transfer_completed: {
+      subjectEn: `[SINVERSE DOOMSDAY] Pass Transfer Completed (${String(payload.ticketCode ?? ref)})`,
+      subjectHi: `[SINVERSE DOOMSDAY] पास स्थानांतरण पूर्ण (${String(payload.ticketCode ?? ref)})`,
+      bodyEn: `Pass transfer completed. Previous QR credential was permanently revoked and a new opaque pass ${String(payload.ticketCode ?? '')} was issued.`,
+      bodyHi: `पास स्थानांतरण पूर्ण हुआ। पिछला QR कोड निरस्त कर नया पास ${String(payload.ticketCode ?? '')} जारी किया गया है।`,
     },
   };
 

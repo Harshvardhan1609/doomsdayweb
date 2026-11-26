@@ -551,6 +551,148 @@ export interface Database {
         updated_at: string;
         created_by: string | null;
       }>;
+      orders: GenericTable<{
+        id: string;
+        edition_id: string;
+        buyer_profile_id: string;
+        delegation_id: string | null;
+        application_id: string | null;
+        reservation_id: string | null;
+        idempotency_key: string | null;
+        currency: 'INR';
+        subtotal_paise: number;
+        discount_paise: number;
+        total_paise: number;
+        payment_status:
+          | 'pending'
+          | 'authorized'
+          | 'captured'
+          | 'settled'
+          | 'failed'
+          | 'refund_pending'
+          | 'refunded'
+          | 'cancelled';
+        terms_version: number;
+        terms_accepted_at: string | null;
+        terms_snapshot: Record<string, unknown>;
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
+      order_items: GenericTable<{
+        id: string;
+        order_id: string;
+        application_id: string | null;
+        pass_type_id: string | null;
+        pass_price_version_id: string | null;
+        quantity: number;
+        unit_price_paise: number;
+        line_total_paise: number;
+        currency: 'INR';
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
+      payments: GenericTable<{
+        id: string;
+        order_id: string;
+        provider: string;
+        provider_order_id: string;
+        provider_payment_id: string | null;
+        currency: 'INR';
+        amount_paise: number;
+        status: 'created' | 'authorized' | 'captured' | 'failed' | 'refunded' | 'disputed';
+        captured_at: string | null;
+        raw_metadata: Record<string, unknown>;
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
+      payment_events: GenericTable<{
+        id: string;
+        provider: string;
+        provider_event_id: string;
+        event_type: string;
+        payment_id: string | null;
+        signature_verified: boolean;
+        payload: Record<string, unknown>;
+        processed_at: string | null;
+        created_at: string;
+      }>;
+      settlements: GenericTable<{
+        id: string;
+        provider: string;
+        provider_settlement_id: string;
+        currency: 'INR';
+        gross_paise: number;
+        fee_paise: number;
+        net_paise: number;
+        settled_at: string;
+        reconciled_by: string | null;
+        reconciled_at: string | null;
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
+      ledger_entries: GenericTable<{
+        id: string;
+        edition_id: string;
+        entry_type:
+          | 'pass_receipt'
+          | 'stall_fee'
+          | 'sponsor_cash'
+          | 'processing_fee'
+          | 'refund'
+          | 'deposit_liability'
+          | 'deposit_refund'
+          | 'adjustment';
+        direction: 'credit' | 'debit';
+        currency: 'INR';
+        amount_paise: number;
+        is_restricted_liability: boolean;
+        reference_table: string;
+        reference_id: string;
+        description: string;
+        requested_by: string | null;
+        approved_by: string | null;
+        created_at: string;
+        created_by: string | null;
+      }>;
+      refunds: GenericTable<{
+        id: string;
+        order_id: string;
+        payment_id: string | null;
+        currency: 'INR';
+        amount_paise: number;
+        reason: string;
+        status: 'requested' | 'approved' | 'initiated' | 'settled' | 'rejected';
+        maker_checker_status: 'pending_maker' | 'pending_checker' | 'approved' | 'rejected';
+        requested_by: string | null;
+        approved_by: string | null;
+        second_approver_id: string | null;
+        approved_at: string | null;
+        provider_refund_id: string | null;
+        settled_at: string | null;
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
+      transfers: GenericTable<{
+        id: string;
+        edition_id: string;
+        from_profile_id: string;
+        to_profile_id: string;
+        application_id: string;
+        from_ticket_id: string | null;
+        to_ticket_id: string | null;
+        reason: string | null;
+        status: 'requested' | 'eligibility_checked' | 'completed' | 'rejected';
+        approved_by: string | null;
+        completed_at: string | null;
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
       tickets: GenericTable<{
         id: string;
         edition_id: string;
@@ -564,6 +706,18 @@ export interface Database {
         status: 'issued' | 'active' | 'used' | 'revoked' | 'transferred' | 'refunded';
         revoked_at: string | null;
         revoke_reason: string | null;
+        upgraded_from_ticket_id: string | null;
+        qr_token_version: number;
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
+      ticket_entitlements: GenericTable<{
+        id: string;
+        ticket_id: string;
+        event_id: string;
+        entitlement_kind: 'included' | 'common_reserved' | 'competitive_choice';
+        status: 'active' | 'revoked' | 'used';
         created_at: string;
         updated_at: string;
         created_by: string | null;
@@ -770,6 +924,31 @@ export interface Database {
       release_expired_holds: {
         Args: Record<string, never>;
         Returns: number;
+      };
+      fulfill_paid_order: {
+        Args: {
+          p_order_id: string;
+          p_provider: string;
+          p_provider_order_id: string;
+          p_provider_payment_id: string;
+          p_provider_event_id: string;
+          p_event_type: string;
+          p_amount_paise: number;
+          p_currency: string;
+          p_token_hash: string;
+          p_ticket_code: string;
+          p_raw_payload?: Record<string, unknown>;
+        };
+        Returns: Record<string, unknown>;
+      };
+      revoke_ticket_and_set_status: {
+        Args: {
+          p_ticket_id: string;
+          p_new_status: string;
+          p_reason: string;
+          p_actor_id: string;
+        };
+        Returns: Record<string, unknown>;
       };
     };
     Enums: {

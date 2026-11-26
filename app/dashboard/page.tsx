@@ -2,15 +2,19 @@ import { getTranslations } from 'next-intl/server';
 import { requireUser } from '@/lib/server/authz';
 import { getParticipantDashboardData } from '@/lib/server/data/dashboard';
 import { getParticipantRegistrationContext } from '@/lib/server/data/registration';
+import { getTicketsForUser } from '@/lib/server/payments-store';
+import { getPaidLaunchGateState } from '@/lib/payments/gates';
 import { ParticipantDashboard } from '@/components/dashboard/ParticipantDashboard';
 
 export const dynamic = 'force-dynamic';
 
 export default async function DashboardPage() {
   const actor = await requireUser({ redirectToLogin: true });
-  const [data, regContext, t] = await Promise.all([
+  const [data, regContext, issuedTickets, gateState, t] = await Promise.all([
     getParticipantDashboardData(actor),
     getParticipantRegistrationContext(actor),
+    getTicketsForUser(actor.id),
+    getPaidLaunchGateState(),
     getTranslations('dashboard'),
   ]);
 
@@ -18,7 +22,11 @@ export default async function DashboardPage() {
     <ParticipantDashboard
       actor={actor}
       data={data}
-      registrationContext={regContext}
+      registrationContext={{
+        ...regContext,
+        paidSalesEnabled: gateState.allowed,
+      }}
+      issuedTickets={issuedTickets}
       copy={{
         title: t('title'),
         tabs: {

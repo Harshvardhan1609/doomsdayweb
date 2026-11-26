@@ -1,4 +1,5 @@
 import { CheckCircle2, ShieldAlert, UserCheck } from 'lucide-react';
+import type { PassId } from '@/lib/config/passes';
 import type {
   AuthenticatedActor,
   ParticipantDashboardData,
@@ -7,6 +8,26 @@ import type {
 import { formatIST } from '@/lib/config/time';
 import { ButtonLink, EmptyState, GlassPanel, StatusPill, Tabs } from '@/components/ui';
 import { CapabilitySwitcher } from '@/components/layout/CapabilitySwitcher';
+import { PassTicketCard } from '@/components/tickets/PassTicketCard';
+import { OfflineSyncBanner } from '@/components/tickets/OfflineSyncBanner';
+import { ParticipantTicketActions } from '@/components/tickets/ParticipantTicketActions';
+
+export interface DashboardIssuedTicket {
+  id: string;
+  orderId: string | null;
+  passTypeId: PassId;
+  passTitleEn: string;
+  passTitleHi: string;
+  pricePaidPaise: number;
+  holderName: string;
+  ticketCode: string;
+  validityDates: string[];
+  bookedEventTitles: string[];
+  qrSvg: string;
+  status: string;
+  revokedAt?: string | null;
+  revokeReason?: string | null;
+}
 
 export interface DashboardCopy {
   title: string;
@@ -29,6 +50,7 @@ export function ParticipantDashboard({
   actor,
   data,
   registrationContext,
+  issuedTickets = [],
   copy,
 }: {
   actor: AuthenticatedActor;
@@ -40,6 +62,7 @@ export function ParticipantDashboard({
     paidSalesEnabled: boolean;
     esportsSalesEnabled: boolean;
   };
+  issuedTickets?: DashboardIssuedTicket[];
   copy: DashboardCopy;
 }) {
   const ownApps = registrationContext?.ownApplications ?? [];
@@ -145,6 +168,13 @@ export function ParticipantDashboard({
                                 Server total: ₹{Math.round(app.computedTotalPaise / 100).toLocaleString('en-IN')} · Dates:{' '}
                                 {app.chosenDates.join(', ')}
                               </p>
+                              {app.status === 'held' && paidSalesEnabled && (
+                                <div className="mt-2">
+                                  <ButtonLink href={`/checkout/${app.id}`} variant="primary">
+                                    Proceed to Hosted Checkout
+                                  </ButtonLink>
+                                </div>
+                              )}
                               {app.reviewNotes && (
                                 <p className="mt-1 text-gold-300">Reviewer note: {app.reviewNotes}</p>
                               )}
@@ -208,25 +238,44 @@ export function ParticipantDashboard({
           {
             id: 'tickets',
             label: copy.tabs.tickets,
-            content:
-              data.tickets.length === 0 ? (
-                <EmptyState
-                  title={copy.emptyTickets}
-                  description="Your individual named QR pass will appear here once eligibility review and verified payment are completed."
-                />
-              ) : (
-                <GlassPanel className="space-y-3">
-                  {data.tickets.map((t) => (
-                    <div
-                      key={t.id}
-                      className="flex items-center justify-between rounded-[4px] border border-obsidian-600 bg-obsidian-950 p-3"
-                    >
-                      <span className="font-mono text-[13px] text-gold-300">{t.ticket_code}</span>
-                      <StatusPill tone="success">{t.status}</StatusPill>
-                    </div>
-                  ))}
-                </GlassPanel>
-              ),
+            content: (
+              <div className="space-y-4">
+                <OfflineSyncBanner userId={actor.id} />
+
+                {issuedTickets.length === 0 && data.tickets.length === 0 ? (
+                  <EmptyState
+                    title={copy.emptyTickets}
+                    description="Your individual named QR pass will appear here once eligibility review and verified payment are completed."
+                  />
+                ) : issuedTickets.length > 0 ? (
+                  <div className="space-y-6">
+                    {issuedTickets.map((ticket) => (
+                      <div key={ticket.id} className="space-y-3">
+                        <PassTicketCard ticket={ticket} />
+                        <ParticipantTicketActions
+                          ticketId={ticket.id}
+                          orderId={ticket.orderId}
+                          currentPassTypeId={ticket.passTypeId}
+                          status={ticket.status}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <GlassPanel className="space-y-3">
+                    {data.tickets.map((t) => (
+                      <div
+                        key={t.id}
+                        className="flex items-center justify-between rounded-[4px] border border-obsidian-600 bg-obsidian-950 p-3"
+                      >
+                        <span className="font-mono text-[13px] text-gold-300">{t.ticket_code}</span>
+                        <StatusPill tone="success">{t.status}</StatusPill>
+                      </div>
+                    ))}
+                  </GlassPanel>
+                )}
+              </div>
+            ),
           },
           {
             id: 'team',

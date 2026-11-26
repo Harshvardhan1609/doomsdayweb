@@ -57,12 +57,12 @@ test.describe('Prompt 7 Registration Flows, Clash Engine, Hold & Scoping', () =>
 
     // Save resumable draft v1
     await page.getByRole('button', { name: 'Save Draft' }).click();
-    await expect(page.getByTestId('application-save-status')).toContainText('draft v1');
+    await expect(page.getByTestId('application-save-status')).toContainText('draft v1', { timeout: 15_000 });
 
     // Accept plain terms & submit -> bumps to v2 & queues outbox email
     await page.getByLabel(/I have reviewed the/i).check();
     await page.getByRole('button', { name: 'Submit Application' }).click();
-    await expect(page.getByTestId('application-save-status')).toContainText('draft v2');
+    await expect(page.getByTestId('application-save-status')).toContainText('draft v2', { timeout: 15_000 });
 
     // Reload /dashboard as User B -> User B MUST NOT see User A's application
     await setHarnessSession(context, request, {

@@ -549,6 +549,101 @@ describe('Supabase Migrations, Seed, RLS & Constraints (PostgreSQL)', () => {
     expect(wlOutbox.rows.length).toBeGreaterThanOrEqual(1);
   });
 
+  it('enforces atomic fulfill_paid_order webhook idempotency, late-payment refund_pending, and maker/checker constraints', async () => {
+    const buyerId = crypto.randomUUID();
+    const checkerId = crypto.randomUUID();
+    await db.exec(`
+      INSERT INTO auth.users (id, email) VALUES
+        ('${buyerId}', 'buyer.p8@jodhpur.edu.in'),
+        ('${checkerId}', 'finance.checker@sinverse.in');
+      INSERT INTO public.profiles (id, email, full_name) VALUES
+        ('${buyerId}', 'buyer.p8@jodhpur.edu.in', 'Prompt8 Buyer'),
+        ('${checkerId}', 'finance.checker@sinverse.in', 'Finance Checker')
+      ON CONFLICT (id) DO UPDATE SET full_name = EXCLUDED.full_name;
+      INSERT INTO public.participant_profiles (profile_id, division, age_band, is_18_plus)
+      VALUES ('${buyerId}', 'college', '18_plus', true);
+    `);
+
+    const appRes = await db.query<{ id: string }>(`
+      INSERT INTO public.applications (edition_id, applicant_profile_id, pass_type_id, chosen_dates, selected_events, status)
+      VALUES ('${EDITION_ID}', '${buyerId}', 'competitor', ARRAY['2026-12-24'::date, '2026-12-25'::date], ARRAY['ideathon'], 'submitted')
+      RETURNING id;
+    `);
+    const appId = appRes.rows[0]!.id;
+
+    // Hold via create_hold -> server price 39900 paise
+    const holdRes = await db.query<{ res: { ok: boolean; reservation_id: string } }>(
+      `SELECT public.create_hold('${appId}') AS res;`,
+    );
+    expect(holdRes.rows[0]?.res.ok).toBe(true);
+    const resId = holdRes.rows[0]!.res.reservation_id;
+
+    const orderRes = await db.query<{ id: string }>(`
+      INSERT INTO public.orders (
+        edition_id, buyer_profile_id, application_id, reservation_id, idempotency_key,
+        currency, subtotal_paise, discount_paise, total_paise, payment_status, terms_version
+      )
+      VALUES (
+        '${EDITION_ID}', '${buyerId}', '${appId}', '${resId}', 'idem_p8_test_1',
+        'INR', 39900, 0, 39900, 'pending', 1
+      )
+      RETURNING id;
+    `);
+    const orderId = orderRes.rows[0]!.id;
+
+    // Mismatched amount rejected cleanly
+    const mismatch = await db.query<{ res: { ok: boolean; error_code: string } }>(`
+      SELECT public.fulfill_paid_order(
+        '${orderId}', 'razorpay', 'order_rzp_1', 'pay_rzp_bad', 'evt_bad_amt', 'order.paid',
+        100, 'INR', 'hash_unused', 'SINV-2026-BAD', '{}'::jsonb
+      ) AS res;
+    `);
+    expect(mismatch.rows[0]?.res.ok).toBe(false);
+    expect(mismatch.rows[0]?.res.error_code).toBe('AMOUNT_MISMATCH');
+
+    // Exact amount fulfills order, writes ledger, issues 1 ticket
+    const fulfilled = await db.query<{ res: { ok: boolean; ticket_id: string } }>(`
+      SELECT public.fulfill_paid_order(
+        '${orderId}', 'razorpay', 'order_rzp_1', 'pay_rzp_ok', 'evt_ok_1', 'order.paid',
+        39900, 'INR', 'sha256_opaque_token_hash_p8', 'SINV-2026-OK01', '{}'::jsonb
+      ) AS res;
+    `);
+    expect(fulfilled.rows[0]?.res.ok).toBe(true);
+
+    // Duplicate webhook event returns idempotent_duplicate without creating a second ticket
+    const dup = await db.query<{ res: { ok: boolean; idempotent_duplicate: boolean } }>(`
+      SELECT public.fulfill_paid_order(
+        '${orderId}', 'razorpay', 'order_rzp_1', 'pay_rzp_ok', 'evt_ok_1', 'order.paid',
+        39900, 'INR', 'sha256_opaque_token_hash_p8_dup', 'SINV-2026-OK02', '{}'::jsonb
+      ) AS res;
+    `);
+    expect(dup.rows[0]?.res.ok).toBe(true);
+    expect(dup.rows[0]?.res.idempotent_duplicate).toBe(true);
+
+    const ticketsCount = await db.query<{ count: number }>(
+      `SELECT count(*)::int AS count FROM public.tickets WHERE profile_id = '${buyerId}' AND status IN ('issued', 'active');`,
+    );
+    expect(ticketsCount.rows[0]?.count).toBe(1);
+
+    // Maker/checker constraint: approving own refund request fails check constraint
+    await expect(
+      db.query(`
+        INSERT INTO public.refunds (
+          order_id, currency, amount_paise, reason, status, maker_checker_status, requested_by, approved_by
+        )
+        VALUES ('${orderId}', 'INR', 39900, 'self_approve_attempt', 'approved', 'approved', '${buyerId}', '${buyerId}');
+      `),
+    ).rejects.toThrow(/refunds_maker_checker_distinct_check/);
+
+    // Distinct checker approval succeeds
+    await db.query(`
+      INSERT INTO public.refunds (
+        order_id, currency, amount_paise, reason, status, maker_checker_status, requested_by, approved_by
+      )
+      VALUES ('${orderId}', 'INR', 39900, 'valid_checker', 'approved', 'approved', '${buyerId}', '${checkerId}');
+    `);
+  });
+
   it('executes reversible rollback cleanly', async () => {
     const rollbackSql = fs.readFileSync(
       path.resolve(process.cwd(), 'supabase/rollbacks/00_rollback_all.sql'),

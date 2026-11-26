@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { AppRole } from '@/lib/database.types';
+import { setHarnessPaidLaunchGateOverride } from '@/lib/payments/gates';
 import { signTestHarnessSession, TEST_HARNESS_COOKIE } from '@/lib/server/test-harness';
 
 export async function POST(request: Request) {
@@ -16,7 +17,27 @@ export async function POST(request: Request) {
     accountTypes?: string[];
     onboardingCompletedAt?: string | null;
     under18Flagged?: boolean;
+    paidLaunchGatesAllowed?: boolean;
   };
+
+  if (typeof body.paidLaunchGatesAllowed === 'boolean') {
+    if (body.paidLaunchGatesAllowed) {
+      setHarnessPaidLaunchGateOverride({
+        allowed: true,
+        paidSalesFlagEnabled: true,
+        blockedReasons: [],
+        gates: [
+          { slug: 'venue', name: 'Venue MoU & Safety', status: 'approved', hasEvidence: true },
+          { slug: 'legal_merchant_entity', name: 'Legal Merchant & GST', status: 'approved', hasEvidence: true },
+          { slug: 'approved_prices', name: 'Director Approved Prices', status: 'approved', hasEvidence: true },
+          { slug: 'refund_terms', name: 'Refund & Cancellation Policy', status: 'approved', hasEvidence: true },
+          { slug: 'refund_funding', name: 'Refund Reserve Float Funded', status: 'approved', hasEvidence: true },
+        ],
+      });
+    } else {
+      setHarnessPaidLaunchGateOverride(null);
+    }
+  }
 
   const token = signTestHarnessSession({
     id: body.id ?? '99999999-9999-4999-8999-999999999999',

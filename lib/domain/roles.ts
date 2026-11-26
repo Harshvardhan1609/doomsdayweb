@@ -87,6 +87,7 @@ export type AdminModuleKey =
   | 'overview'
   | 'users'
   | 'registrations'
+  | 'finance'
   | 'flags'
   | 'audit'
   | 'edition'
@@ -97,6 +98,7 @@ export const ADMIN_MODULE_ROLES: Record<AdminModuleKey, readonly AppRole[]> = {
   overview: STAFF_ROLES,
   users: ['super_admin', 'director', 'registration', 'institution_coordinator'],
   registrations: ['super_admin', 'director', 'registration', 'institution_coordinator'],
+  finance: ['super_admin', 'director', 'finance'],
   flags: ['super_admin', 'director'],
   audit: ['super_admin', 'director', 'finance', 'welfare_officer'],
   edition: ['super_admin', 'director', 'finance', 'competition_lead', 'content_editor'],

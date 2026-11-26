@@ -12,6 +12,8 @@ async function performLogout(request: Request) {
 
   const response = NextResponse.redirect(new URL('/', request.url), { status: 303 });
   response.cookies.delete(TEST_HARNESS_COOKIE);
+  // Clear user-scoped offline PWA cache and local storage on explicit logout
+  response.headers.set('Clear-Site-Data', '"cache", "storage"');
   return response;
 }
 

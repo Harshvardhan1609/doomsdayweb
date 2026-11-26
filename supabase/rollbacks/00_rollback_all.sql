@@ -3,6 +3,8 @@
 
 DROP VIEW IF EXISTS public.public_sponsors_view;
 
+DROP FUNCTION IF EXISTS public.revoke_ticket_and_set_status(uuid, text, text, uuid);
+DROP FUNCTION IF EXISTS public.fulfill_paid_order(uuid, text, text, text, text, text, integer, text, text, text, jsonb);
 DROP FUNCTION IF EXISTS public.release_expired_holds();
 DROP FUNCTION IF EXISTS public.create_hold(uuid);
 DROP FUNCTION IF EXISTS public.record_application_draft_revision() CASCADE;
