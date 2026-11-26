@@ -10,6 +10,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getMessages, getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { AppShell } from '@/components/layout/AppShell';
+import { getEventDayStore } from '@/lib/server/event-day-store';
 import './globals.css';
 
 const cinzel = Cinzel({
@@ -61,6 +62,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const locale = await getLocale();
   const messages = await getMessages();
+  const ed = getEventDayStore();
 
   const fontVars =
     locale === 'hi'
@@ -76,6 +78,18 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang={locale} className={fontVars}>
       <body>
+        {ed.emergencyNoticeActive && ed.emergencyNoticeText && (
+          <div
+            role="alert"
+            data-testid="global-emergency-banner"
+            className="border-b-2 border-sin-red-500 bg-obsidian-950 px-4 py-3 text-center text-sm font-semibold text-white"
+          >
+            <span className="mr-2 inline-block rounded-[2px] bg-sin-red-700 px-2 py-0.5 font-mono text-xs text-white uppercase">
+              [OFFICIAL NOTICE]
+            </span>
+            {ed.emergencyNoticeText}
+          </div>
+        )}
         <NextIntlClientProvider locale={locale} messages={messages}>
           <AppShell>{children}</AppShell>
         </NextIntlClientProvider>

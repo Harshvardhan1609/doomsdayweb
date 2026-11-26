@@ -2,6 +2,9 @@
 -- WARNING: Destructive. Never run against production with live data.
 
 DROP VIEW IF EXISTS public.public_sponsors_view;
+DROP VIEW IF EXISTS public.public_results_view;
+DROP FUNCTION IF EXISTS public.purge_expired_contact_exports();
+DROP FUNCTION IF EXISTS public.process_checkin_scan(text, date, text, text, text, text, uuid, boolean);
 DROP VIEW IF EXISTS public.public_marketplace_view;
 DROP VIEW IF EXISTS public.public_certificate_verify_view;
 DROP FUNCTION IF EXISTS public.prevent_sponsor_bay_sale() CASCADE;

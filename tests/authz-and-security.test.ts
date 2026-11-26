@@ -65,7 +65,7 @@ describe('Authz Role Matrix & Security Boundaries', () => {
       'interest',
     ]);
 
-    // super_admin sees all 12 admin modules
+    // super_admin sees all 14 admin modules
     expect(getAllowedAdminModules(['super_admin'])).toEqual([
       'overview',
       'users',
@@ -74,6 +74,8 @@ describe('Authz Role Matrix & Security Boundaries', () => {
       'volunteers',
       'marketplace',
       'sponsors',
+      'competition',
+      'welfare',
       'flags',
       'audit',
       'edition',

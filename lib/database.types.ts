@@ -1135,6 +1135,21 @@ export interface Database {
         };
         Relationships: [];
       };
+      public_results_view: {
+        Row: {
+          id: string;
+          edition_id: string;
+          event_id: string;
+          division_id: 'school' | 'college' | 'open';
+          rank: number;
+          final_score: number | null;
+          participant_display_name: string;
+          institution_name: string | null;
+          is_delayed: boolean;
+          signed_off_at: string | null;
+        };
+        Relationships: [];
+      };
     };
     Functions: {
       has_role: { Args: { target_role: AppRole }; Returns: boolean };
@@ -1179,6 +1194,23 @@ export interface Database {
           p_actor_id: string;
         };
         Returns: Record<string, unknown>;
+      };
+      process_checkin_scan: {
+        Args: {
+          p_token_hash: string;
+          p_scan_date: string;
+          p_event_kind: string;
+          p_room_id: string | null;
+          p_lane_code: string;
+          p_reason: string | null;
+          p_scanned_by: string;
+          p_is_offline_sync?: boolean;
+        };
+        Returns: Record<string, unknown>;
+      };
+      purge_expired_contact_exports: {
+        Args: Record<string, never>;
+        Returns: number;
       };
     };
     Enums: {

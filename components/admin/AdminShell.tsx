@@ -10,7 +10,9 @@ import {
   ScrollText,
   Settings,
   Shield,
+  ShieldAlert,
   Store,
+  Trophy,
   UserPlus,
   Users,
 } from 'lucide-react';
@@ -29,6 +31,8 @@ const NAV_META: Record<
   volunteers: { href: '/admin/volunteers', label: 'Doom Army Ops', icon: Shield },
   marketplace: { href: '/admin/marketplace', label: 'Marketplace Bays', icon: Store },
   sponsors: { href: '/admin/sponsors', label: 'Sponsors CRM', icon: Award },
+  competition: { href: '/admin/competition', label: 'Competition & Story', icon: Trophy },
+  welfare: { href: '/admin/welfare', label: 'Welfare Register', icon: ShieldAlert },
   users: { href: '/admin/users', label: 'Users & roles', icon: Users },
   cms: { href: '/admin/cms', label: 'CMS & Pricing', icon: FileEdit },
   interest: { href: '/admin/interest', label: 'Interest List', icon: UserPlus },

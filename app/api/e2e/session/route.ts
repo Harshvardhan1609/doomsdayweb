@@ -20,10 +20,21 @@ export async function POST(request: Request) {
     under18Flagged?: boolean;
     paidLaunchGatesAllowed?: boolean;
     volunteerWebIntakeEnabled?: boolean;
+    publicResultsEnabled?: boolean;
   };
 
-  if (typeof body.volunteerWebIntakeEnabled === 'boolean') {
-    setHarnessFeatureFlagOverrides({ volunteer_web_intake_enabled: body.volunteerWebIntakeEnabled });
+  if (
+    typeof body.volunteerWebIntakeEnabled === 'boolean' ||
+    typeof body.publicResultsEnabled === 'boolean'
+  ) {
+    setHarnessFeatureFlagOverrides({
+      ...(typeof body.volunteerWebIntakeEnabled === 'boolean'
+        ? { volunteer_web_intake_enabled: body.volunteerWebIntakeEnabled }
+        : {}),
+      ...(typeof body.publicResultsEnabled === 'boolean'
+        ? { public_results_enabled: body.publicResultsEnabled }
+        : {}),
+    });
   }
 
   if (typeof body.paidLaunchGatesAllowed === 'boolean') {

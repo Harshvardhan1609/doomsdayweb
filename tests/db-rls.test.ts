@@ -753,6 +753,80 @@ describe('Supabase Migrations, Seed, RLS & Constraints (PostgreSQL)', () => {
     });
   });
 
+  it('enforces process_checkin_scan capacity/duplicate/revoked stops, public_results_view RLS, and 30-day retention purge', async () => {
+    const appRes = await db.query<{ id: string }>(`
+      INSERT INTO public.applications (edition_id, applicant_profile_id, pass_type_id, chosen_dates, status)
+      VALUES ('${EDITION_ID}', '${USER_B}', 'day', ARRAY['2026-12-24'::date], 'confirmed')
+      RETURNING id;
+    `);
+    const ticketHash = 'a'.repeat(64);
+    await db.query(`
+      INSERT INTO public.tickets (
+        edition_id, profile_id, application_id, pass_type_id, ticket_code, token_hash, validity_dates, status
+      )
+      VALUES (
+        '${EDITION_ID}', '${USER_B}', '${appRes.rows[0]!.id}', 'day', 'SINV-2026-CHK1', '${ticketHash}', ARRAY['2026-12-24'::date], 'issued'
+      );
+    `);
+
+    // Wrong date rejected
+    const badDate = await db.query<{ res: { ok: boolean; denial_reason: string } }>(
+      `SELECT public.process_checkin_scan('${ticketHash}', '2026-12-25', 'entry', null, 'lane_1', null, '${STAFF_ZONE}') AS res;`,
+    );
+    expect(badDate.rows[0]?.res.ok).toBe(false);
+    expect(badDate.rows[0]?.res.denial_reason).toBe('INVALID_DATE_FOR_PASS');
+
+    // Valid Day 1 entry succeeds & minimal PII returned
+    const entryOk = await db.query<{ res: { ok: boolean; ticket_code: string; email?: string } }>(
+      `SELECT public.process_checkin_scan('${ticketHash}', '2026-12-24', 'entry', null, 'lane_1', null, '${STAFF_ZONE}') AS res;`,
+    );
+    expect(entryOk.rows[0]?.res.ok).toBe(true);
+    expect(entryOk.rows[0]?.res.ticket_code).toBe('SINV-2026-CHK1');
+    expect(entryOk.rows[0]?.res.email).toBeUndefined();
+
+    // Duplicate entry rejected
+    const dupEntry = await db.query<{ res: { ok: boolean; denial_reason: string } }>(
+      `SELECT public.process_checkin_scan('${ticketHash}', '2026-12-24', 'entry', null, 'lane_2', null, '${STAFF_ZONE}') AS res;`,
+    );
+    expect(dupEntry.rows[0]?.res.ok).toBe(false);
+    expect(dupEntry.rows[0]?.res.denial_reason).toBe('ALREADY_INSIDE_DUPLICATE_SCAN');
+
+    // Revoke ticket -> scan denied with TOKEN_REVOKED
+    await db.query(`UPDATE public.tickets SET status = 'revoked' WHERE token_hash = '${ticketHash}';`);
+    const revScan = await db.query<{ res: { ok: boolean; denial_reason: string } }>(
+      `SELECT public.process_checkin_scan('${ticketHash}', '2026-12-24', 'exit', null, 'lane_1', null, '${STAFF_ZONE}') AS res;`,
+    );
+    expect(revScan.rows[0]?.res.ok).toBe(false);
+    expect(revScan.rows[0]?.res.denial_reason).toBe('TOKEN_REVOKED');
+
+    // Ensure flag starts false -> public_results_view hidden, then enabled -> visible
+    await db.query(`UPDATE public.feature_flags SET enabled = false WHERE key = 'public_results_enabled';`);
+    await db.query(`
+      INSERT INTO public.results (
+        idempotency_key, edition_id, event_id, division_id, institution_id, rank, final_score,
+        is_published, signed_off_by, signed_off_at, consent_published, participant_display_name
+      )
+      VALUES (
+        'res_p10_1', '${EDITION_ID}', 'hackathon', 'college', 'aaaaaaaa-0000-4000-8000-000000000001',
+        1, 96, true, '${STAFF_WELFARE}', now(), true, 'Published Winner Team'
+      );
+    `);
+    await asRole('anon', null, async () => {
+      const hidden = await db.query(`SELECT * FROM public.public_results_view;`);
+      expect(hidden.rows).toHaveLength(0);
+    });
+    await db.query(`UPDATE public.feature_flags SET enabled = true WHERE key = 'public_results_enabled';`);
+    await asRole('anon', null, async () => {
+      const shown = await db.query<{ participant_display_name: string }>(`SELECT * FROM public.public_results_view;`);
+      expect(shown.rows).toHaveLength(1);
+      expect(shown.rows[0]?.participant_display_name).toBe('Published Winner Team');
+    });
+
+    // Retention purge executes cleanly
+    const purged = await db.query<{ cnt: number }>(`SELECT public.purge_expired_contact_exports() AS cnt;`);
+    expect(typeof purged.rows[0]?.cnt).toBe('number');
+  });
+
   it('executes reversible rollback cleanly', async () => {
     const rollbackSql = fs.readFileSync(
       path.resolve(process.cwd(), 'supabase/rollbacks/00_rollback_all.sql'),

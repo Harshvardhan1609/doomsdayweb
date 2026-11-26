@@ -1,7 +1,8 @@
 import { requireRole } from '@/lib/server/authz';
 import { ROUTE_ALLOWED_ROLES } from '@/lib/domain/roles';
+import { getEventDayStore } from '@/lib/server/event-day-store';
 import { CapabilitySwitcher } from '@/components/layout/CapabilitySwitcher';
-import { EmptyState, GlassPanel, StatusPill } from '@/components/ui';
+import { JudgePortal } from '@/components/competition/JudgePortal';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,21 +13,22 @@ export default async function JudgePage() {
     nextPath: '/judge',
   });
 
+  const ed = getEventDayStore();
+  const isLeadOrDirector = actor.roles.some((r) =>
+    ['super_admin', 'director', 'competition_lead'].includes(r),
+  );
+  const scopedAssignments = isLeadOrDirector
+    ? ed.judgeAssignments
+    : ed.judgeAssignments.filter((a) => a.judgeProfileId === actor.id);
+
   return (
     <div className="protocol-container space-y-6 py-10">
       <CapabilitySwitcher roles={actor.roles} currentPath="/judge" />
-
-      <GlassPanel ornate className="space-y-4">
-        <StatusPill tone="success">JUDGING DESK · MFA AAL2 VERIFIED</StatusPill>
-        <h1 className="type-h1">COMPETITION SCORING DESK</h1>
-        <p className="type-body text-gold-400">
-          Conflict-of-interest declarations and rubric scorecards activate in Prompt 9.
-        </p>
-        <EmptyState
-          title="No judge assignments scheduled yet"
-          description="Assigned categories, conflict declarations, and rubrics will appear here once published."
-        />
-      </GlassPanel>
+      <JudgePortal
+        assignments={scopedAssignments}
+        submissions={ed.submissions}
+        scorecards={ed.scorecards}
+      />
     </div>
   );
 }
