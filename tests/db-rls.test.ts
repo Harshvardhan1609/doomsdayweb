@@ -1,0 +1,355 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { PGlite } from '@electric-sql/pglite';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+const EDITION_ID = '11111111-1111-4111-8111-111111112026';
+const USER_A = 'aaaa0000-0000-4000-8000-000000000001';
+const USER_B = 'bbbb0000-0000-4000-8000-000000000002';
+const CAPTAIN_A = 'cccc0000-0000-4000-8000-000000000003';
+const CAPTAIN_B = 'dddd0000-0000-4000-8000-000000000004';
+const STAFF_WELFARE = 'eeee0000-0000-4000-8000-000000000005';
+const STAFF_ZONE = 'ffff0000-0000-4000-8000-000000000006';
+
+let db: PGlite;
+
+async function asRole(role: 'anon' | 'authenticated', uid: string | null, fn: () => Promise<void>) {
+  await db.exec('BEGIN;');
+  try {
+    if (uid) {
+      await db.query(`SELECT set_config('request.jwt.claims', $1, true);`, [
+        JSON.stringify({ sub: uid, role }),
+      ]);
+    } else {
+      await db.query(`SELECT set_config('request.jwt.claims', '{}', true);`);
+    }
+    await db.exec(`SET LOCAL ROLE ${role};`);
+    await fn();
+  } finally {
+    await db.exec('ROLLBACK;');
+  }
+}
+
+beforeAll(async () => {
+  db = new PGlite();
+
+  // Bootstrap minimal Supabase auth schema and roles for local PostgreSQL verification
+  await db.exec(`
+    DO $$
+    BEGIN
+      IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+        CREATE ROLE anon NOLOGIN;
+      END IF;
+      IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+        CREATE ROLE authenticated NOLOGIN;
+      END IF;
+      IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN
+        CREATE ROLE service_role NOLOGIN BYPASSRLS;
+      END IF;
+    END
+    $$;
+
+    CREATE SCHEMA IF NOT EXISTS auth;
+    CREATE TABLE IF NOT EXISTS auth.users (
+      id uuid PRIMARY KEY,
+      email text UNIQUE NOT NULL
+    );
+
+    CREATE OR REPLACE FUNCTION auth.uid()
+    RETURNS uuid
+    LANGUAGE sql
+    STABLE
+    AS $$
+      SELECT NULLIF((current_setting('request.jwt.claims', true)::jsonb ->> 'sub'), '')::uuid;
+    $$;
+
+    CREATE OR REPLACE FUNCTION auth.role()
+    RETURNS text
+    LANGUAGE sql
+    STABLE
+    AS $$
+      SELECT COALESCE(NULLIF((current_setting('request.jwt.claims', true)::jsonb ->> 'role'), ''), 'anon');
+    $$;
+
+    GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
+    GRANT USAGE ON SCHEMA auth TO anon, authenticated, service_role;
+    GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA auth TO anon, authenticated, service_role;
+  `);
+
+  // Run every migration in exact lexicographical order
+  const migrationsDir = path.resolve(process.cwd(), 'supabase/migrations');
+  const migrationFiles = fs
+    .readdirSync(migrationsDir)
+    .filter((f) => f.endsWith('.sql'))
+    .sort();
+
+  for (const file of migrationFiles) {
+    const sql = fs.readFileSync(path.join(migrationsDir, file), 'utf8');
+    await db.exec(sql);
+  }
+
+  // Grant table/sequence/function privileges matching Supabase defaults
+  await db.exec(`
+    GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authenticated, service_role;
+    GRANT SELECT ON ALL TABLES IN SCHEMA public TO anon;
+    GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO anon, authenticated, service_role;
+  `);
+
+  // Run draft seed
+  const seedSql = fs.readFileSync(path.resolve(process.cwd(), 'supabase/seed.sql'), 'utf8');
+  await db.exec(seedSql);
+
+  // Create test users, institutions, delegations, and roles for RLS & constraint tests
+  await db.exec(`
+    INSERT INTO auth.users (id, email) VALUES
+      ('${USER_A}', 'usera@example.test'),
+      ('${USER_B}', 'userb@example.test'),
+      ('${CAPTAIN_A}', 'captaina@example.test'),
+      ('${CAPTAIN_B}', 'captainb@example.test'),
+      ('${STAFF_WELFARE}', 'welfare@example.test'),
+      ('${STAFF_ZONE}', 'zonestaff@example.test');
+
+    INSERT INTO public.profiles (id, email, full_name) VALUES
+      ('${USER_A}', 'usera@example.test', 'Test User A'),
+      ('${USER_B}', 'userb@example.test', 'Test User B'),
+      ('${CAPTAIN_A}', 'captaina@example.test', 'Captain A'),
+      ('${CAPTAIN_B}', 'captainb@example.test', 'Captain B'),
+      ('${STAFF_WELFARE}', 'welfare@example.test', 'Welfare Officer'),
+      ('${STAFF_ZONE}', 'zonestaff@example.test', 'Zone Staff');
+
+    INSERT INTO public.role_assignments (user_id, role, reason, granted_by) VALUES
+      ('${STAFF_WELFARE}', 'welfare_officer', 'Test setup', '${STAFF_WELFARE}'),
+      ('${STAFF_ZONE}', 'zone_staff', 'Test setup', '${STAFF_WELFARE}');
+
+    INSERT INTO public.institutions (id, slug, name, institution_type, verification_status, created_by) VALUES
+      ('aaaaaaaa-0000-4000-8000-000000000001', 'inst-alpha', 'Alpha School', 'school', 'verified', '${CAPTAIN_A}'),
+      ('bbbbbbbb-0000-4000-8000-000000000002', 'inst-beta', 'Beta College', 'college', 'verified', '${CAPTAIN_B}');
+
+    INSERT INTO public.delegations (id, edition_id, institution_id, captain_profile_id, delegation_code, status) VALUES
+      ('aaaaaaaa-1111-4000-8000-000000000001', '${EDITION_ID}', 'aaaaaaaa-0000-4000-8000-000000000001', '${CAPTAIN_A}', 'DEL-ALPHA-01', 'draft'),
+      ('bbbbbbbb-1111-4000-8000-000000000002', '${EDITION_ID}', 'bbbbbbbb-0000-4000-8000-000000000002', '${CAPTAIN_B}', 'DEL-BETA-01', 'draft');
+
+    INSERT INTO public.delegation_members (delegation_id, edition_id, profile_id, member_status) VALUES
+      ('aaaaaaaa-1111-4000-8000-000000000001', '${EDITION_ID}', '${USER_A}', 'accepted'),
+      ('bbbbbbbb-1111-4000-8000-000000000002', '${EDITION_ID}', '${USER_B}', 'accepted');
+
+    INSERT INTO public.guardian_consents (profile_id, institution_id, guardian_name, guardian_phone, status) VALUES
+      ('${USER_A}', 'aaaaaaaa-0000-4000-8000-000000000001', 'Guardian A', '9999990001', 'verified'),
+      ('${USER_B}', 'bbbbbbbb-0000-4000-8000-000000000002', 'Guardian B', '9999990002', 'verified');
+
+    INSERT INTO public.restricted_incidents (edition_id, severity, category, location_label, summary, reported_by) VALUES
+      ('${EDITION_ID}', 'low', 'medical', 'First Aid Desk', 'Test restricted incident', '${STAFF_WELFARE}');
+  `);
+}, 30_000);
+
+afterAll(async () => {
+  if (db) {
+    await db.close();
+  }
+});
+
+describe('Supabase Migrations, Seed, RLS & Constraints (PostgreSQL)', () => {
+  it('seeds all guide counts accurately in draft status', async () => {
+    const counts = await db.query<{
+      editions: number;
+      flags: number;
+      zones: number;
+      story_panels: number;
+      events: number;
+      sessions: number;
+      pass_prices: number;
+      buckets: number;
+      rubrics: number;
+      stalls: number;
+      volunteer_posts_sum: number;
+      shifts: number;
+      gates: number;
+    }>(`
+      SELECT
+        (SELECT count(*)::int FROM public.festival_editions WHERE lifecycle_status = 'draft') AS editions,
+        (SELECT count(*)::int FROM public.feature_flags) AS flags,
+        (SELECT count(*)::int FROM public.zones) AS zones,
+        (SELECT count(*)::int FROM public.story_panels) AS story_panels,
+        (SELECT count(*)::int FROM public.events) AS events,
+        (SELECT count(*)::int FROM public.event_sessions) AS sessions,
+        (SELECT count(*)::int FROM public.pass_price_versions WHERE status = 'draft') AS pass_prices,
+        (SELECT count(*)::int FROM public.capacity_buckets) AS buckets,
+        (SELECT count(*)::int FROM public.rubric_versions) AS rubrics,
+        (SELECT count(*)::int FROM public.stalls) AS stalls,
+        (SELECT sum(posts_per_shift)::int FROM public.volunteer_posts) AS volunteer_posts_sum,
+        (SELECT count(*)::int FROM public.shifts) AS shifts,
+        (SELECT count(*)::int FROM public.launch_gates WHERE status = 'unapproved') AS gates;
+    `);
+
+    expect(counts.rows[0]).toEqual({
+      editions: 1,
+      flags: 6,
+      zones: 6,
+      story_panels: 6,
+      events: 19,
+      sessions: 48,
+      pass_prices: 4,
+      buckets: 18,
+      rubrics: 7,
+      stalls: 24,
+      volunteer_posts_sum: 40,
+      shifts: 4,
+      gates: 7,
+    });
+  });
+
+  it('denies anon access to draft records and restricted tables', async () => {
+    await asRole('anon', null, async () => {
+      const editions = await db.query('SELECT id FROM public.festival_editions;');
+      const draftEvents = await db.query('SELECT id FROM public.events;');
+      const draftPrices = await db.query('SELECT id FROM public.pass_price_versions;');
+      const consents = await db.query('SELECT id FROM public.guardian_consents;');
+      const incidents = await db.query('SELECT id FROM public.restricted_incidents;');
+      const audit = await db.query('SELECT id FROM public.audit_log;');
+      const zones = await db.query('SELECT id FROM public.zones;');
+      const pubSponsors = await db.query('SELECT id FROM public.public_sponsors_view;');
+
+      expect(editions.rows).toHaveLength(0);
+      expect(draftEvents.rows).toHaveLength(0);
+      expect(draftPrices.rows).toHaveLength(0);
+      expect(consents.rows).toHaveLength(0);
+      expect(incidents.rows).toHaveLength(0);
+      expect(audit.rows).toHaveLength(0);
+      expect(zones.rows).toHaveLength(6);
+      expect(pubSponsors.rows).toHaveLength(0);
+    });
+  });
+
+  it('enforces user A vs user B and captain cross-institution isolation', async () => {
+    await asRole('authenticated', USER_A, async () => {
+      const visibleProfiles = await db.query<{ id: string }>('SELECT id FROM public.profiles;');
+      const visibleConsents = await db.query<{ profile_id: string }>('SELECT profile_id FROM public.guardian_consents;');
+      expect(visibleProfiles.rows.map((r) => r.id)).toEqual([USER_A]);
+      expect(visibleConsents.rows.map((r) => r.profile_id)).toEqual([USER_A]);
+    });
+
+    await asRole('authenticated', CAPTAIN_A, async () => {
+      const delegations = await db.query<{ delegation_code: string }>('SELECT delegation_code FROM public.delegations;');
+      const members = await db.query<{ profile_id: string }>('SELECT profile_id FROM public.delegation_members;');
+      expect(delegations.rows.map((r) => r.delegation_code)).toEqual(['DEL-ALPHA-01']);
+      expect(members.rows.map((r) => r.profile_id)).toEqual([USER_A]);
+    });
+  });
+
+  it('scopes restricted_incidents strictly to welfare_officer/director/super_admin', async () => {
+    await asRole('authenticated', STAFF_ZONE, async () => {
+      const incidents = await db.query('SELECT id FROM public.restricted_incidents;');
+      expect(incidents.rows).toHaveLength(0);
+    });
+
+    await asRole('authenticated', STAFF_WELFARE, async () => {
+      const incidents = await db.query('SELECT id FROM public.restricted_incidents;');
+      expect(incidents.rows).toHaveLength(1);
+    });
+  });
+
+  it('rejects lowering capacity below committed + unexpired held count', async () => {
+    const appRes = await db.query<{ id: string }>(`
+      INSERT INTO public.applications (edition_id, applicant_profile_id, pass_type_id, status)
+      VALUES ('${EDITION_ID}', '${USER_A}', 'day', 'draft')
+      RETURNING id;
+    `);
+    const appId = appRes.rows[0]!.id;
+
+    const resRes = await db.query<{ id: string }>(`
+      INSERT INTO public.reservations (edition_id, application_id, profile_id, status, expires_at)
+      VALUES ('${EDITION_ID}', '${appId}', '${USER_A}', 'held', now() + interval '24 hours')
+      RETURNING id;
+    `);
+    const resId = resRes.rows[0]!.id;
+
+    const bucketRes = await db.query<{ id: string }>(`
+      SELECT id FROM public.capacity_buckets WHERE bucket_key = 'event-valorant';
+    `);
+    const bucketId = bucketRes.rows[0]!.id;
+
+    await db.query(`
+      INSERT INTO public.reservation_items (reservation_id, capacity_bucket_id, quantity)
+      VALUES ('${resId}', '${bucketId}', 2);
+    `);
+
+    await expect(
+      db.query(`UPDATE public.capacity_buckets SET total_capacity = 1 WHERE id = '${bucketId}';`),
+    ).rejects.toThrow(/cannot be set below committed count/i);
+  });
+
+  it('rejects illegal application status transitions while allowing valid ones and writes audit_log', async () => {
+    const appRes = await db.query<{ id: string }>(`
+      INSERT INTO public.applications (edition_id, applicant_profile_id, pass_type_id, status)
+      VALUES ('${EDITION_ID}', '${USER_B}', 'two_day', 'draft')
+      RETURNING id;
+    `);
+    const appId = appRes.rows[0]!.id;
+
+    // Illegal jump: draft -> confirmed
+    await expect(
+      db.query(`UPDATE public.applications SET status = 'confirmed' WHERE id = '${appId}';`),
+    ).rejects.toThrow(/Illegal application status transition/i);
+
+    // Legal transition: draft -> submitted
+    await db.query(`UPDATE public.applications SET status = 'submitted' WHERE id = '${appId}';`);
+
+    const auditRows = await db.query<{ action: string; table_name: string }>(`
+      SELECT action, table_name FROM public.audit_log
+      WHERE table_name = 'applications' AND record_id = '${appId}'
+      ORDER BY created_at ASC;
+    `);
+    expect(auditRows.rows.map((r) => r.action)).toEqual(['INSERT', 'UPDATE']);
+  });
+
+  it('enforces uniqueness invariants and append-only ledger', async () => {
+    // Cannot add USER_A to a second delegation in the same edition
+    await expect(
+      db.query(`
+        INSERT INTO public.delegation_members (delegation_id, edition_id, profile_id, member_status)
+        VALUES ('bbbbbbbb-1111-4000-8000-000000000002', '${EDITION_ID}', '${USER_A}', 'accepted');
+      `),
+    ).rejects.toThrow(/duplicate key/i);
+
+    // Cannot create two active tickets for same person in same edition
+    const appRes = await db.query<{ id: string }>(`
+      SELECT id FROM public.applications WHERE applicant_profile_id = '${USER_A}' LIMIT 1;
+    `);
+    const appId = appRes.rows[0]!.id;
+
+    await db.query(`
+      INSERT INTO public.tickets (edition_id, profile_id, application_id, pass_type_id, ticket_code, token_hash, validity_dates, status)
+      VALUES ('${EDITION_ID}', '${USER_A}', '${appId}', 'day', 'TKT-001', 'hash-001', ARRAY['2026-12-24'::date], 'issued');
+    `);
+
+    await expect(
+      db.query(`
+        INSERT INTO public.tickets (edition_id, profile_id, application_id, pass_type_id, ticket_code, token_hash, validity_dates, status)
+        VALUES ('${EDITION_ID}', '${USER_A}', '${appId}', 'day', 'TKT-002', 'hash-002', ARRAY['2026-12-24'::date], 'active');
+      `),
+    ).rejects.toThrow(/duplicate key/i);
+
+    // Ledger entries are append-only
+    const ledgerRes = await db.query<{ id: string }>(`
+      INSERT INTO public.ledger_entries (edition_id, entry_type, direction, amount_paise, reference_table, reference_id, description)
+      VALUES ('${EDITION_ID}', 'deposit_liability', 'credit', 100000, 'stalls', '${EDITION_ID}', 'Test deposit liability')
+      RETURNING id;
+    `);
+    await expect(
+      db.query(`DELETE FROM public.ledger_entries WHERE id = '${ledgerRes.rows[0]!.id}';`),
+    ).rejects.toThrow(/append-only/i);
+  });
+
+  it('executes reversible rollback cleanly', async () => {
+    const rollbackSql = fs.readFileSync(
+      path.resolve(process.cwd(), 'supabase/rollbacks/00_rollback_all.sql'),
+      'utf8',
+    );
+    await db.exec(rollbackSql);
+    const remaining = await db.query<{ count: number }>(`
+      SELECT count(*)::int AS count FROM information_schema.tables
+      WHERE table_schema = 'public';
+    `);
+    expect(remaining.rows[0]?.count).toBe(0);
+  });
+});

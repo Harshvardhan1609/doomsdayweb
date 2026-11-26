@@ -6,16 +6,585 @@ export type Json =
   | { [key: string]: Json | undefined }
   | Json[];
 
-/**
- * Generated Supabase Database types placeholder.
- * Replaced via `pnpm db:types` once domain migrations are applied.
- */
+export type AppRole =
+  | 'super_admin'
+  | 'director'
+  | 'finance'
+  | 'registration'
+  | 'institution_coordinator'
+  | 'competition_lead'
+  | 'judge'
+  | 'checkin_staff'
+  | 'zone_staff'
+  | 'volunteer_lead'
+  | 'sponsor_vendor_manager'
+  | 'content_editor'
+  | 'welfare_officer';
+
+type GenericTable<Row, Insert = Partial<Row>, Update = Partial<Row>> = {
+  Row: Row;
+  Insert: Insert;
+  Update: Update;
+  Relationships: [];
+};
+
 export interface Database {
   public: {
-    Tables: Record<string, never>;
-    Views: Record<string, never>;
-    Functions: Record<string, never>;
-    Enums: Record<string, never>;
+    Tables: {
+      audit_log: GenericTable<{
+        id: string;
+        table_name: string;
+        record_id: string | null;
+        action: 'INSERT' | 'UPDATE' | 'DELETE';
+        actor_id: string | null;
+        correlation_id: string;
+        before_data: Json | null;
+        after_data: Json | null;
+        created_at: string;
+      }>;
+      profiles: GenericTable<{
+        id: string;
+        email: string;
+        full_name: string;
+        phone: string | null;
+        preferred_locale: 'en' | 'hi';
+        account_types: string[];
+        marketing_opt_in: boolean;
+        transactional_consent_at: string | null;
+        onboarding_completed_at: string | null;
+        data_export_requested_at: string | null;
+        deletion_requested_at: string | null;
+        deleted_at: string | null;
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
+      role_assignments: GenericTable<{
+        id: string;
+        user_id: string;
+        role: AppRole;
+        reason: string;
+        granted_by: string | null;
+        expires_at: string | null;
+        revoked_at: string | null;
+        revoked_by: string | null;
+        revoke_reason: string | null;
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
+      institutions: GenericTable<{
+        id: string;
+        slug: string;
+        name: string;
+        institution_type: 'school' | 'college' | 'training_institute' | 'other';
+        city: string;
+        verification_status: 'pending' | 'verified' | 'rejected';
+        verified_by: string | null;
+        verified_at: string | null;
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
+      institution_memberships: GenericTable<{
+        id: string;
+        institution_id: string;
+        profile_id: string;
+        member_role: 'student' | 'captain' | 'faculty_coordinator' | 'escort';
+        status: 'pending' | 'active' | 'revoked';
+        verified_at: string | null;
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
+      participant_profiles: GenericTable<{
+        id: string;
+        profile_id: string;
+        institution_id: string | null;
+        division: 'school' | 'college' | 'open';
+        class_or_course: string | null;
+        age_band: 'under_14' | '14_17' | '18_plus';
+        is_18_plus: boolean;
+        accessibility_notes: string | null;
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
+      participant_emergency_contacts: GenericTable<{
+        id: string;
+        profile_id: string;
+        contact_name: string;
+        relationship: string;
+        contact_phone: string;
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
+      guardian_consents: GenericTable<{
+        id: string;
+        profile_id: string;
+        institution_id: string | null;
+        guardian_name: string;
+        guardian_phone: string;
+        guardian_email: string | null;
+        consent_doc_path: string | null;
+        consent_version: number;
+        status: 'pending' | 'verified' | 'rejected' | 'revoked';
+        verified_by: string | null;
+        verified_at: string | null;
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
+      faculty_escorts: GenericTable<{
+        id: string;
+        institution_id: string;
+        profile_id: string | null;
+        full_name: string;
+        phone: string;
+        email: string;
+        is_adult_confirmed: boolean;
+        status: 'nominated' | 'verified' | 'inactive';
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
+      festival_editions: GenericTable<{
+        id: string;
+        slug: string;
+        name: string;
+        subtitle: string;
+        city: string;
+        venue_name: string | null;
+        venue_address: string | null;
+        venue_confirmed: boolean;
+        timezone: string;
+        starts_at: string;
+        ends_at: string;
+        lifecycle_status:
+          | 'draft'
+          | 'interest_open'
+          | 'registration_open'
+          | 'paused'
+          | 'sold_out'
+          | 'postponed'
+          | 'cancelled'
+          | 'completed';
+        deadline_config: Json;
+        is_published: boolean;
+        version: number;
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
+      feature_flags: GenericTable<{
+        key: string;
+        enabled: boolean;
+        description: string;
+        updated_reason: string | null;
+        updated_by: string | null;
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
+      zones: GenericTable<{
+        id: string;
+        public_name: string;
+        public_name_hi: string;
+        internal_alias: string;
+        discipline: string;
+        discipline_hi: string;
+        accent: string;
+        story_role: string;
+        story_role_hi: string;
+        motif: string;
+        city_map_panel: string;
+        city_map_panel_hi: string;
+        permission_status: 'pending' | 'cleared' | 'restricted';
+        sort_order: number;
+        is_published: boolean;
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
+      venue_rooms: GenericTable<{
+        id: string;
+        edition_id: string;
+        zone_id: string | null;
+        name: string;
+        name_hi: string;
+        planned_capacity: number;
+        is_confirmed: boolean;
+        notes: string | null;
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
+      events: GenericTable<{
+        id: string;
+        edition_id: string;
+        zone_id: string;
+        title: string;
+        title_hi: string;
+        summary: string;
+        summary_hi: string;
+        booking_unit: 'team' | 'person' | 'act' | 'seat' | 'audience';
+        team_min_size: number;
+        team_max_size: number;
+        reserve_allowed: number;
+        cap_total: number | null;
+        is_competitive: boolean;
+        is_common_activity: boolean;
+        requires_both_days: boolean;
+        requires_audition: boolean;
+        requires_18_plus: boolean;
+        permission_status: 'open' | 'hold' | 'cleared' | 'disabled';
+        status: 'draft' | 'published' | 'paused' | 'closed' | 'cancelled';
+        prize_pool_paise: number | null;
+        prize_confirmed: boolean;
+        is_published: boolean;
+        version: number;
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
+      divisions: GenericTable<{
+        id: string;
+        name: string;
+        name_hi: string;
+        min_viable_entries: number;
+        description: string | null;
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
+      event_rules_versions: GenericTable<{
+        id: string;
+        event_id: string;
+        version: number;
+        status: 'draft' | 'approved' | 'published' | 'archived';
+        rules_en: string;
+        rules_hi: string;
+        equipment_notes: string | null;
+        allowed_tools: string | null;
+        appeal_window_minutes: number;
+        approved_by: string | null;
+        approved_at: string | null;
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
+      event_sessions: GenericTable<{
+        id: string;
+        edition_id: string;
+        event_id: string | null;
+        room_id: string;
+        title: string;
+        title_hi: string;
+        session_kind: string;
+        starts_at: string;
+        ends_at: string;
+        reporting_buffer_minutes: number;
+        movement_buffer_minutes: number;
+        is_potential_final: boolean;
+        is_online: boolean;
+        is_published: boolean;
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
+      eligibility_policies: GenericTable<{
+        id: string;
+        event_id: string;
+        allowed_divisions: string[];
+        min_age: number | null;
+        requires_18_plus: boolean;
+        requires_guardian_if_minor: boolean;
+        requires_faculty_escort_if_school: boolean;
+        escort_ratio_max_minors: number;
+        notes: string | null;
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
+      capacity_buckets: GenericTable<{
+        id: string;
+        edition_id: string;
+        bucket_type: 'day' | 'room' | 'competition' | 'complimentary';
+        bucket_key: string;
+        target_date: string | null;
+        event_id: string | null;
+        room_id: string | null;
+        total_capacity: number;
+        committed_count: number;
+        sponsor_subcap: number | null;
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
+      pass_types: GenericTable<{
+        id: string;
+        public_name: string;
+        public_name_hi: string;
+        internal_alias: string;
+        validity_days: 1 | 2;
+        competitive_choices: 0 | 1 | 2;
+        summary: string;
+        summary_hi: string;
+        sort_order: number;
+        is_published: boolean;
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
+      pass_price_versions: GenericTable<{
+        id: string;
+        edition_id: string;
+        pass_type_id: string;
+        version: number;
+        currency: 'INR';
+        public_price_paise: number;
+        institution_price_paise: number;
+        institution_min_members: number;
+        status: 'draft' | 'approved' | 'published' | 'archived';
+        effective_from: string | null;
+        approved_by: string | null;
+        approved_at: string | null;
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
+      entitlement_rules: GenericTable<{
+        id: string;
+        pass_type_id: string;
+        event_id: string;
+        entitlement_mode: 'included' | 'common_reserved' | 'competitive_choice';
+        consumes_choice_count: number;
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
+      compatibility_rules: GenericTable<{
+        id: string;
+        edition_id: string;
+        event_a_id: string;
+        event_b_id: string;
+        is_compatible: boolean;
+        reason: string;
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
+      delegations: GenericTable<{
+        id: string;
+        edition_id: string;
+        institution_id: string;
+        captain_profile_id: string;
+        faculty_escort_id: string | null;
+        delegation_code: string;
+        status: 'draft' | 'submitted' | 'verified' | 'locked' | 'cancelled';
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
+      delegation_members: GenericTable<{
+        id: string;
+        delegation_id: string;
+        edition_id: string;
+        profile_id: string;
+        intended_pass_type_id: string | null;
+        member_status: 'invited' | 'accepted' | 'verified' | 'removed';
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
+      interest_registrations: GenericTable<{
+        id: string;
+        edition_id: string;
+        full_name: string;
+        email: string;
+        phone: string | null;
+        applicant_role: 'visitor' | 'student' | 'captain' | 'faculty' | 'vendor' | 'sponsor';
+        institution_name: string | null;
+        categories_of_interest: string[];
+        preferred_dates: string[];
+        transactional_consent: boolean;
+        marketing_opt_in: boolean;
+        source_locale: 'en' | 'hi';
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
+      applications: GenericTable<{
+        id: string;
+        edition_id: string;
+        applicant_profile_id: string;
+        delegation_id: string | null;
+        pass_type_id: string;
+        chosen_dates: string[];
+        status: string;
+        review_notes: string | null;
+        reviewed_by: string | null;
+        reviewed_at: string | null;
+        submitted_at: string | null;
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
+      launch_gates: GenericTable<{
+        id: string;
+        edition_id: string;
+        slug: string;
+        name: string;
+        due_at: string;
+        evidence: string | null;
+        approver_id: string | null;
+        approved_at: string | null;
+        status: 'unapproved' | 'in_review' | 'approved' | 'failed';
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
+      story_panels: GenericTable<{
+        id: string;
+        edition_id: string;
+        zone_id: string;
+        panel_title: string;
+        panel_title_hi: string;
+        city_landmark: string;
+        city_landmark_hi: string;
+        restoration_status: 'fractured' | 'in_progress' | 'restored';
+        restored_at: string | null;
+        sort_order: number;
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
+      sponsors: GenericTable<{
+        id: string;
+        edition_id: string;
+        display_name: string;
+        legal_name: string;
+        tier: string;
+        approved_zone_id: string | null;
+        website_url: string | null;
+        alt_text: string;
+        display_order: number;
+        status: string;
+        is_published: boolean;
+        visibility_starts_at: string | null;
+        visibility_ends_at: string | null;
+        owner_profile_id: string | null;
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
+      sponsorship_packages: GenericTable<{
+        id: string;
+        edition_id: string;
+        tier: 'presenting' | 'zone' | 'community';
+        title: string;
+        quantity_planned: number;
+        ask_paise: number;
+        currency: 'INR';
+        included_bays: number;
+        deliverables_summary: string;
+        is_published: boolean;
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
+      stalls: GenericTable<{
+        id: string;
+        edition_id: string;
+        stall_code: string;
+        stall_type: 'food' | 'retail' | 'creator' | 'sponsor_bay';
+        size_label: string;
+        two_day_fee_paise: number;
+        deposit_paise: number;
+        currency: 'INR';
+        is_paid_inventory: boolean;
+        status: 'available' | 'allocated' | 'occupied' | 'closed';
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
+      volunteer_posts: GenericTable<{
+        id: string;
+        edition_id: string;
+        title: string;
+        title_hi: string;
+        posts_per_shift: number;
+        requires_adult: boolean;
+        notes: string | null;
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
+      shifts: GenericTable<{
+        id: string;
+        edition_id: string;
+        shift_code: 'A' | 'B';
+        shift_date: string;
+        starts_at: string;
+        ends_at: string;
+        handover_minutes: number;
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
+      rubric_versions: GenericTable<{
+        id: string;
+        event_id: string;
+        version: number;
+        status: 'draft' | 'approved' | 'published' | 'archived';
+        max_total_score: number;
+        tie_breaker_notes: string | null;
+        approved_by: string | null;
+        approved_at: string | null;
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
+      rubric_criteria: GenericTable<{
+        id: string;
+        rubric_version_id: string;
+        criterion_key: string;
+        label: string;
+        label_hi: string;
+        weight_points: number;
+        sort_order: number;
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
+    };
+    Views: {
+      public_sponsors_view: {
+        Row: {
+          id: string;
+          edition_id: string;
+          display_name: string;
+          tier: string;
+          approved_zone_id: string | null;
+          website_url: string | null;
+          alt_text: string;
+          display_order: number;
+        };
+        Relationships: [];
+      };
+    };
+    Functions: {
+      has_role: { Args: { target_role: AppRole }; Returns: boolean };
+      has_any_role: { Args: { target_roles: AppRole[] }; Returns: boolean };
+      is_staff: { Args: Record<string, never>; Returns: boolean };
+      owns_profile: { Args: { target_profile_id: string }; Returns: boolean };
+      is_captain_of: { Args: { target_delegation_id: string }; Returns: boolean };
+      in_institution: { Args: { target_institution_id: string }; Returns: boolean };
+    };
+    Enums: {
+      app_role: AppRole;
+    };
     CompositeTypes: Record<string, never>;
   };
 }
