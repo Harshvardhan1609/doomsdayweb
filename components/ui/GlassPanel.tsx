@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react';
+import type { HTMLAttributes, ReactNode } from 'react';
 import { cn } from '@/lib/utils/cn';
 
-export interface GlassPanelProps {
+export interface GlassPanelProps extends HTMLAttributes<HTMLElement> {
   children: ReactNode;
   ornate?: boolean;
   className?: string;
@@ -34,9 +34,10 @@ export function GlassPanel({
   ornate = false,
   className,
   as: Tag = 'div',
+  ...rest
 }: GlassPanelProps) {
   return (
-    <Tag className={cn('glass-surface relative rounded-[4px] p-6', className)}>
+    <Tag {...rest} className={cn('glass-surface relative rounded-[4px] p-6', className)}>
       {ornate && (
         <>
           <CornerTracery position="tl" />

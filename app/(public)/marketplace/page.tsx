@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { getLocale } from 'next-intl/server';
 import { CalendarClock, ShieldAlert, Store } from 'lucide-react';
 import { SEED_STALL_TYPES } from '@/lib/domain/seed-catalogue';
+import { getPublicApprovedExhibitors } from '@/lib/server/ops-store';
+import { MarketplaceVendorForm } from '@/components/ops/MarketplaceVendorForm';
 import { ButtonLink, EmptyState, GlassPanel, StatusPill } from '@/components/ui';
 
 export const dynamic = 'force-dynamic';
@@ -20,6 +22,7 @@ function formatInr(paise: number): string {
 export default async function MarketplacePage() {
   const locale = (await getLocale()) === 'hi' ? 'hi' : 'en';
   const isHi = locale === 'hi';
+  const approvedExhibitors = getPublicApprovedExhibitors();
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
@@ -122,20 +125,46 @@ export default async function MarketplacePage() {
         </GlassPanel>
       </div>
 
-      {/* Approved Exhibitors Directory (honest empty state) */}
-      <EmptyState
-        title={isHi ? 'स्वीकृत प्रदर्शक सूची शीघ्र प्रकाशित होगी' : 'Approved Exhibitors Directory Opens After Allocation'}
-        description={
-          isHi
-            ? 'दस्तावेज़ सत्यापन और स्टॉल आवंटन पूर्ण होने के बाद ही अनुमोदित विक्रेताओं के नाम यहाँ प्रदर्शित किए जाएंगे। कोई काल्पनिक नाम नहीं जोड़ा गया है।'
-            : 'Verified creators, startups, and food vendors will appear here once FSSAI/ID vetting and bay allocations close (15 Dec 2026). No placeholder brands are listed.'
-        }
-        action={
-          <ButtonLink href="/contact?topic=vendor" variant="secondary">
-            {isHi ? 'स्टॉल टीम से संपर्क करें' : 'Contact Marketplace Team'}
-          </ButtonLink>
-        }
-      />
+      {/* Approved Exhibitors Directory (ONLY approved + published; zero contacts/private docs) */}
+      <section aria-labelledby="approved-exhibitors" className="mb-10" data-testid="public-exhibitors-directory">
+        <h2 id="approved-exhibitors" className="mb-4 font-display text-xl font-semibold text-gold-500 uppercase">
+          {isHi ? 'अनुमोदित प्रदर्शक निर्देशिका' : 'Approved Exhibitors Directory'}
+        </h2>
+        {approvedExhibitors.length === 0 ? (
+          <EmptyState
+            title={isHi ? 'स्वीकृत प्रदर्शक सूची शीघ्र प्रकाशित होगी' : 'Approved Exhibitors Directory Opens After Allocation'}
+            description={
+              isHi
+                ? 'दस्तावेज़ सत्यापन और स्टॉल आवंटन पूर्ण होने के बाद ही अनुमोदित विक्रेताओं के नाम यहाँ प्रदर्शित किए जाएंगे। कोई काल्पनिक नाम नहीं जोड़ा गया है।'
+                : 'Verified creators, startups, and food vendors will appear here once FSSAI/ID vetting and bay allocations close (15 Dec 2026). No placeholder brands are listed.'
+            }
+            action={
+              <ButtonLink href="/contact?topic=vendor" variant="secondary">
+                {isHi ? 'स्टॉल टीम से संपर्क करें' : 'Contact Marketplace Team'}
+              </ButtonLink>
+            }
+          />
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {approvedExhibitors.map((ex) => (
+              <GlassPanel key={ex.id} className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-semibold text-white">{ex.businessName}</h3>
+                  <StatusPill tone="success">{ex.stallCode}</StatusPill>
+                </div>
+                <p className="font-mono text-[11px] text-emerald-300 uppercase">
+                  {ex.stallType} · {ex.sizeLabel}
+                </p>
+                <p className="text-xs text-gold-400">{ex.productsSummary}</p>
+              </GlassPanel>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section id="apply-stall">
+        <MarketplaceVendorForm />
+      </section>
     </div>
   );
 }

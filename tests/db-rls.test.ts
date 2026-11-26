@@ -644,6 +644,115 @@ describe('Supabase Migrations, Seed, RLS & Constraints (PostgreSQL)', () => {
     `);
   });
 
+  it('enforces Doom Army shift/adult triggers, restricted emergency contacts, sponsor-bay locks, and public views', async () => {
+    const minorVolRes = await db.query<{ id: string }>(`
+      INSERT INTO public.volunteer_applications (
+        edition_id, profile_id, full_name, email, phone, is_18_plus, status
+      )
+      VALUES ('${EDITION_ID}', '${USER_A}', 'Minor Volunteer', 'minor.vol@jodhpur.in', '9800011122', false, 'selected')
+      RETURNING id;
+    `);
+    const minorVolId = minorVolRes.rows[0]!.id;
+
+    // 1. Phone uniqueness dedupes repeat email/phone applications
+    await expect(
+      db.query(`
+        INSERT INTO public.volunteer_applications (edition_id, full_name, email, phone, is_18_plus)
+        VALUES ('${EDITION_ID}', 'Dup Phone', 'other.vol@jodhpur.in', '9800011122', true);
+      `),
+    ).rejects.toThrow();
+
+    // 2. Adult-only volunteer post rejects under-18 assignment
+    const shiftA = await db.query<{ id: string }>(
+      `SELECT id FROM public.shifts WHERE edition_id = '${EDITION_ID}' AND shift_date = '2026-12-24' AND shift_code = 'A';`,
+    );
+    const shiftB = await db.query<{ id: string }>(
+      `SELECT id FROM public.shifts WHERE edition_id = '${EDITION_ID}' AND shift_date = '2026-12-24' AND shift_code = 'B';`,
+    );
+
+    await expect(
+      db.query(`
+        INSERT INTO public.shift_assignments (shift_id, volunteer_application_id, post_id)
+        VALUES ('${shiftA.rows[0]!.id}', '${minorVolId}', 'esports-rooms');
+      `),
+    ).rejects.toThrow(/ADULT_ONLY_POST/);
+
+    // Non-adult post works for Shift A, then Shift B same day fails without override_reason
+    await db.query(`
+      INSERT INTO public.shift_assignments (shift_id, volunteer_application_id, post_id)
+      VALUES ('${shiftA.rows[0]!.id}', '${minorVolId}', 'entry-scanning');
+    `);
+    await expect(
+      db.query(`
+        INSERT INTO public.shift_assignments (shift_id, volunteer_application_id, post_id)
+        VALUES ('${shiftB.rows[0]!.id}', '${minorVolId}', 'info-accessibility');
+      `),
+    ).rejects.toThrow(/ONE_SHIFT_PER_DAY/);
+
+    // 3. Emergency contact restricted RLS: USER_B cannot see USER_A emergency contact, welfare_officer can!
+    await db.query(`
+      INSERT INTO public.volunteer_emergency_contacts (volunteer_application_id, contact_name, relationship, contact_phone)
+      VALUES ('${minorVolId}', 'Parent One', 'Mother', '9998887776');
+    `);
+    await asRole('authenticated', USER_B, async () => {
+      const res = await db.query(`SELECT * FROM public.volunteer_emergency_contacts;`);
+      expect(res.rows).toHaveLength(0);
+    });
+    await asRole('authenticated', STAFF_WELFARE, async () => {
+      const res = await db.query(`SELECT * FROM public.volunteer_emergency_contacts;`);
+      expect(res.rows).toHaveLength(1);
+    });
+
+    // 4. Sponsor bay protection: sponsor-01 cannot be allocated without sponsor_agreement_id
+    const vApp = await db.query<{ id: string }>(`
+      INSERT INTO public.vendor_applications (
+        edition_id, applicant_profile_id, business_name, contact_name, contact_email, contact_phone,
+        stall_type, products_summary, prohibited_goods_accepted, status, is_published
+      )
+      VALUES (
+        '${EDITION_ID}', '${USER_A}', 'Thar Crafts', 'Ritu', 'ritu@crafts.in', '9811122233',
+        'creator', 'Hand-painted postcards', true, 'approved', true
+      )
+      RETURNING id;
+    `);
+    const vAppId = vApp.rows[0]!.id;
+
+    await expect(
+      db.query(`
+        INSERT INTO public.stall_allocations (stall_id, vendor_application_id)
+        VALUES ('sponsor-01', '${vAppId}');
+      `),
+    ).rejects.toThrow(/SPONSOR_BAY_PROTECTED/);
+
+    await db.query(`
+      INSERT INTO public.stall_allocations (stall_id, vendor_application_id)
+      VALUES ('creator-01', '${vAppId}');
+    `);
+    await asRole('anon', null, async () => {
+      const mkt = await db.query(`SELECT * FROM public.public_marketplace_view;`);
+      expect(mkt.rows).toHaveLength(1);
+      expect(mkt.rows[0]).not.toHaveProperty('contact_email');
+      expect(mkt.rows[0]).not.toHaveProperty('contact_phone');
+    });
+
+    // 5. public_sponsors_view hides unpublished & expired sponsors and omits contract/legal columns
+    await db.exec(`
+      INSERT INTO public.sponsors (id, edition_id, display_name, legal_name, tier, status, is_published, visibility_ends_at)
+      VALUES
+        ('1111aaaa-1111-4111-8111-111111111111', '${EDITION_ID}', 'Published Live Partner', 'Live Legal Pvt Ltd', 'community', 'published', true, now() + interval '30 days'),
+        ('2222aaaa-2222-4222-8222-222222222222', '${EDITION_ID}', 'Expired Old Partner', 'Expired Legal Pvt Ltd', 'community', 'published', true, now() - interval '1 day'),
+        ('3333aaaa-3333-4333-8333-333333333333', '${EDITION_ID}', 'Unpublished Draft Partner', 'Draft Legal Pvt Ltd', 'zone', 'signed', false, now() + interval '30 days');
+    `);
+    await asRole('anon', null, async () => {
+      const pub = await db.query<{ display_name: string }>(`SELECT * FROM public.public_sponsors_view;`);
+      expect(pub.rows.map((r) => r.display_name)).toEqual(['Published Live Partner']);
+      expect(pub.rows[0]).not.toHaveProperty('legal_name');
+      // Direct sponsors table read returns 0 rows to anon under RLS default-deny
+      const directSponsors = await db.query(`SELECT legal_name FROM public.sponsors;`);
+      expect(directSponsors.rows).toHaveLength(0);
+    });
+  });
+
   it('executes reversible rollback cleanly', async () => {
     const rollbackSql = fs.readFileSync(
       path.resolve(process.cwd(), 'supabase/rollbacks/00_rollback_all.sql'),

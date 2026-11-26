@@ -88,6 +88,9 @@ export type AdminModuleKey =
   | 'users'
   | 'registrations'
   | 'finance'
+  | 'volunteers'
+  | 'marketplace'
+  | 'sponsors'
   | 'flags'
   | 'audit'
   | 'edition'
@@ -99,6 +102,9 @@ export const ADMIN_MODULE_ROLES: Record<AdminModuleKey, readonly AppRole[]> = {
   users: ['super_admin', 'director', 'registration', 'institution_coordinator'],
   registrations: ['super_admin', 'director', 'registration', 'institution_coordinator'],
   finance: ['super_admin', 'director', 'finance'],
+  volunteers: ['super_admin', 'director', 'volunteer_lead', 'welfare_officer'],
+  marketplace: ['super_admin', 'director', 'sponsor_vendor_manager', 'finance'],
+  sponsors: ['super_admin', 'director', 'sponsor_vendor_manager', 'finance', 'content_editor'],
   flags: ['super_admin', 'director'],
   audit: ['super_admin', 'director', 'finance', 'welfare_officer'],
   edition: ['super_admin', 'director', 'finance', 'competition_lead', 'content_editor'],

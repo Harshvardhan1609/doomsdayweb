@@ -9,6 +9,7 @@ import {
   type SeedSessionRecord,
 } from '@/lib/domain/seed-catalogue';
 import { getPublicHarnessStore } from '@/lib/server/harness-store';
+import { getPublicPublishedSponsorWall } from '@/lib/server/ops-store';
 
 import type { PublicPassOffer } from '@/lib/domain/types';
 
@@ -21,23 +22,39 @@ export interface PublishedSponsorItem {
   approvedZoneId: string | null;
   websiteUrl: string | null;
   altText: string;
+  heroPlacementAgreed?: boolean;
+  lightLogoSrc?: string | null;
+  darkLogoSrc?: string | null;
+}
+
+const globalWithFlagOverride = globalThis as typeof globalThis & {
+  __sinverseFlagOverrides?: Partial<FeatureFlags>;
+};
+
+export function setHarnessFeatureFlagOverrides(overrides: Partial<FeatureFlags> | null): void {
+  globalWithFlagOverride.__sinverseFlagOverrides = overrides ?? undefined;
 }
 
 export async function getActiveFeatureFlags(): Promise<FeatureFlags> {
   const envFlags = getFeatureFlags();
+  const applyOverrides = (base: FeatureFlags): FeatureFlags =>
+    process.env.E2E_TEST_HARNESS === '1' && process.env.NODE_ENV !== 'production' && globalWithFlagOverride.__sinverseFlagOverrides
+      ? { ...base, ...globalWithFlagOverride.__sinverseFlagOverrides }
+      : base;
+
   try {
     const admin = createSupabaseAdminClient();
     const { data, error } = await admin.from('feature_flags').select('key, enabled');
-    if (error || !data || data.length === 0) return envFlags;
+    if (error || !data || data.length === 0) return applyOverrides(envFlags);
     const merged: FeatureFlags = { ...DEFAULT_FEATURE_FLAGS };
     for (const row of data) {
       if (row.key in merged) {
         merged[row.key as keyof FeatureFlags] = Boolean(row.enabled);
       }
     }
-    return merged;
+    return applyOverrides(merged);
   } catch {
-    return envFlags;
+    return applyOverrides(envFlags);
   }
 }
 
@@ -161,11 +178,15 @@ export async function getPassOffersData(): Promise<PublicPassOffer[]> {
 }
 
 export async function getPublishedSponsorsData(): Promise<PublishedSponsorItem[]> {
+  const harnessWall = getPublicPublishedSponsorWall();
+  if (harnessWall.length > 0) {
+    return harnessWall;
+  }
   try {
     const admin = createSupabaseAdminClient();
     const { data, error } = await admin
       .from('public_sponsors_view')
-      .select('id, display_name, tier, approved_zone_id, website_url, alt_text')
+      .select('id, display_name, tier, approved_zone_id, website_url, alt_text, hero_placement_agreed, light_logo_url, dark_logo_url')
       .order('display_order', { ascending: true });
     if (error || !data) return [];
     return data.map((s) => ({
@@ -175,6 +196,9 @@ export async function getPublishedSponsorsData(): Promise<PublishedSponsorItem[]
       approvedZoneId: s.approved_zone_id,
       websiteUrl: s.website_url,
       altText: s.alt_text,
+      heroPlacementAgreed: s.hero_placement_agreed,
+      lightLogoSrc: s.light_logo_url,
+      darkLogoSrc: s.dark_logo_url,
     }));
   } catch {
     return [];

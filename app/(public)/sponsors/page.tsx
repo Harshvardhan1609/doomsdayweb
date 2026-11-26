@@ -102,10 +102,23 @@ export default async function SponsorsPage() {
                     {items.map((item) => (
                       <div
                         key={item.id}
-                        className="rounded-[4px] border border-gold-500/20 bg-obsidian-950/60 p-4"
+                        data-testid={`published-sponsor-card-${item.id}`}
+                        className="flex flex-col justify-between rounded-[4px] border border-gold-500/20 bg-obsidian-950/60 p-4"
                       >
-                        <div className="font-semibold text-white">{item.displayName}</div>
-                        <p className="mt-1 text-xs text-gold-400">{item.altText}</p>
+                        <div>
+                          {(item.lightLogoSrc || item.darkLogoSrc) && (
+                            <div className="mb-3 flex h-16 items-center justify-center rounded-[2px] border border-obsidian-700 bg-obsidian-900 p-2">
+                              {/* Consistent optical sizing, object-fit contain, no crop or recolour */}
+                              <img
+                                src={item.lightLogoSrc || item.darkLogoSrc || ''}
+                                alt={item.altText}
+                                className="max-h-12 max-w-[160px] object-contain"
+                              />
+                            </div>
+                          )}
+                          <div className="font-semibold text-white">{item.displayName}</div>
+                          <p className="mt-1 text-xs text-gold-400">{item.altText}</p>
+                        </div>
                         {item.websiteUrl && (
                           <a
                             href={item.websiteUrl}

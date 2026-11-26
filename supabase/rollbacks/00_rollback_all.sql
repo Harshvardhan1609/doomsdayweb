@@ -2,6 +2,11 @@
 -- WARNING: Destructive. Never run against production with live data.
 
 DROP VIEW IF EXISTS public.public_sponsors_view;
+DROP VIEW IF EXISTS public.public_marketplace_view;
+DROP VIEW IF EXISTS public.public_certificate_verify_view;
+DROP FUNCTION IF EXISTS public.prevent_sponsor_bay_sale() CASCADE;
+DROP FUNCTION IF EXISTS public.enforce_volunteer_shift_assignment() CASCADE;
+DROP TABLE IF EXISTS public.volunteer_emergency_contacts CASCADE;
 
 DROP FUNCTION IF EXISTS public.revoke_ticket_and_set_status(uuid, text, text, uuid);
 DROP FUNCTION IF EXISTS public.fulfill_paid_order(uuid, text, text, text, text, text, integer, text, text, text, jsonb);

@@ -11,6 +11,10 @@ import { CapabilitySwitcher } from '@/components/layout/CapabilitySwitcher';
 import { PassTicketCard } from '@/components/tickets/PassTicketCard';
 import { OfflineSyncBanner } from '@/components/tickets/OfflineSyncBanner';
 import { ParticipantTicketActions } from '@/components/tickets/ParticipantTicketActions';
+import {
+  VolunteerApplicantPanel,
+  type VolunteerApplicantSummary,
+} from '@/components/ops/VolunteerApplicantPanel';
 
 export interface DashboardIssuedTicket {
   id: string;
@@ -51,6 +55,7 @@ export function ParticipantDashboard({
   data,
   registrationContext,
   issuedTickets = [],
+  volunteerSummary = null,
   copy,
 }: {
   actor: AuthenticatedActor;
@@ -63,6 +68,7 @@ export function ParticipantDashboard({
     esportsSalesEnabled: boolean;
   };
   issuedTickets?: DashboardIssuedTicket[];
+  volunteerSummary?: VolunteerApplicantSummary | null;
   copy: DashboardCopy;
 }) {
   const ownApps = registrationContext?.ownApplications ?? [];
@@ -203,6 +209,8 @@ export function ParticipantDashboard({
                     </ButtonLink>
                   </div>
                 </GlassPanel>
+
+                {volunteerSummary && <VolunteerApplicantPanel volunteer={volunteerSummary} />}
 
                 {facultyScoped.length > 0 && (
                   <GlassPanel className="space-y-3">

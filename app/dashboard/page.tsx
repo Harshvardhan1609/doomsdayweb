@@ -4,6 +4,7 @@ import { getParticipantDashboardData } from '@/lib/server/data/dashboard';
 import { getParticipantRegistrationContext } from '@/lib/server/data/registration';
 import { getTicketsForUser } from '@/lib/server/payments-store';
 import { getPaidLaunchGateState } from '@/lib/payments/gates';
+import { getOpsHarnessStore } from '@/lib/server/ops-store';
 import { ParticipantDashboard } from '@/components/dashboard/ParticipantDashboard';
 
 export const dynamic = 'force-dynamic';
@@ -18,6 +19,10 @@ export default async function DashboardPage() {
     getTranslations('dashboard'),
   ]);
 
+  const myVolunteer = getOpsHarnessStore().volunteers.find(
+    (v) => v.profileId === actor.id || v.email === actor.email.toLowerCase(),
+  );
+
   return (
     <ParticipantDashboard
       actor={actor}
@@ -27,6 +32,19 @@ export default async function DashboardPage() {
         paidSalesEnabled: gateState.allowed,
       }}
       issuedTickets={issuedTickets}
+      volunteerSummary={
+        myVolunteer
+          ? {
+              id: myVolunteer.id,
+              fullName: myVolunteer.fullName,
+              status: myVolunteer.status,
+              preferredShift: myVolunteer.preferredShift,
+              preferredPost1: myVolunteer.preferredPost1,
+              acceptedByVolunteerAt: myVolunteer.acceptedByVolunteerAt,
+              hasEmergencyContact: Boolean(myVolunteer.emergencyContact),
+            }
+          : null
+      }
       copy={{
         title: t('title'),
         tabs: {

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { AppRole } from '@/lib/database.types';
 import { setHarnessPaidLaunchGateOverride } from '@/lib/payments/gates';
+import { setHarnessFeatureFlagOverrides } from '@/lib/server/data/public';
 import { signTestHarnessSession, TEST_HARNESS_COOKIE } from '@/lib/server/test-harness';
 
 export async function POST(request: Request) {
@@ -18,7 +19,12 @@ export async function POST(request: Request) {
     onboardingCompletedAt?: string | null;
     under18Flagged?: boolean;
     paidLaunchGatesAllowed?: boolean;
+    volunteerWebIntakeEnabled?: boolean;
   };
+
+  if (typeof body.volunteerWebIntakeEnabled === 'boolean') {
+    setHarnessFeatureFlagOverrides({ volunteer_web_intake_enabled: body.volunteerWebIntakeEnabled });
+  }
 
   if (typeof body.paidLaunchGatesAllowed === 'boolean') {
     if (body.paidLaunchGatesAllowed) {

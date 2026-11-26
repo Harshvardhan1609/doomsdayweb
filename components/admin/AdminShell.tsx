@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import {
+  Award,
   Banknote,
   ClipboardList,
   FileEdit,
@@ -8,6 +9,8 @@ import {
   LayoutDashboard,
   ScrollText,
   Settings,
+  Shield,
+  Store,
   UserPlus,
   Users,
 } from 'lucide-react';
@@ -23,6 +26,9 @@ const NAV_META: Record<
   overview: { href: '/admin', label: 'Overview', icon: LayoutDashboard },
   registrations: { href: '/admin/registrations', label: 'Registrations', icon: ClipboardList },
   finance: { href: '/admin/finance', label: 'Finance & Refunds', icon: Banknote },
+  volunteers: { href: '/admin/volunteers', label: 'Doom Army Ops', icon: Shield },
+  marketplace: { href: '/admin/marketplace', label: 'Marketplace Bays', icon: Store },
+  sponsors: { href: '/admin/sponsors', label: 'Sponsors CRM', icon: Award },
   users: { href: '/admin/users', label: 'Users & roles', icon: Users },
   cms: { href: '/admin/cms', label: 'CMS & Pricing', icon: FileEdit },
   interest: { href: '/admin/interest', label: 'Interest List', icon: UserPlus },

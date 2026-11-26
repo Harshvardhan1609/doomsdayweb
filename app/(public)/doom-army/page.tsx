@@ -114,8 +114,8 @@ export default async function DoomArmyPage() {
                   : 'Alongside ceo@sintechnologies.in, you may submit your contact details and preferred volunteer shift below.'}
               </p>
             </div>
-            <ButtonLink href="/register?role=visitor" variant="primary">
-              {isHi ? 'रुचि फ़ॉर्म खोलें' : 'Submit Web Interest'}
+            <ButtonLink href="/doom-army/apply" variant="primary">
+              {isHi ? 'ऑनलाइन आवेदन फॉर्म खोलें' : 'Open Web Application Form'}
             </ButtonLink>
           </div>
         </GlassPanel>
