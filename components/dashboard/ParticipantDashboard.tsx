@@ -1,5 +1,9 @@
-import { ShieldAlert, UserCheck } from 'lucide-react';
-import type { AuthenticatedActor, ParticipantDashboardData } from '@/lib/domain/types';
+import { CheckCircle2, ShieldAlert, UserCheck } from 'lucide-react';
+import type {
+  AuthenticatedActor,
+  ParticipantDashboardData,
+  RegistrationApplicationRecord,
+} from '@/lib/domain/types';
 import { formatIST } from '@/lib/config/time';
 import { ButtonLink, EmptyState, GlassPanel, StatusPill, Tabs } from '@/components/ui';
 import { CapabilitySwitcher } from '@/components/layout/CapabilitySwitcher';
@@ -24,12 +28,24 @@ export interface DashboardCopy {
 export function ParticipantDashboard({
   actor,
   data,
+  registrationContext,
   copy,
 }: {
   actor: AuthenticatedActor;
   data: ParticipantDashboardData;
+  registrationContext?: {
+    ownApplications: RegistrationApplicationRecord[];
+    captainDelegations: RegistrationApplicationRecord[];
+    facultyScoped: RegistrationApplicationRecord[];
+    paidSalesEnabled: boolean;
+    esportsSalesEnabled: boolean;
+  };
   copy: DashboardCopy;
 }) {
+  const ownApps = registrationContext?.ownApplications ?? [];
+  const captainDelegations = registrationContext?.captainDelegations ?? [];
+  const facultyScoped = registrationContext?.facultyScoped ?? [];
+  const paidSalesEnabled = registrationContext?.paidSalesEnabled ?? false;
   return (
     <div className="protocol-container space-y-6 py-10">
       <CapabilitySwitcher roles={actor.roles} currentPath="/dashboard" />
@@ -108,14 +124,84 @@ export function ParticipantDashboard({
                     </li>
                     <li>
                       <p className="font-medium text-white">3. Registration applications</p>
-                      <p className="text-gold-400">
-                        {data.applications.length > 0
-                          ? `${data.applications.length} application(s) on file`
-                          : 'No applications submitted yet — paid sales open after edition approval.'}
-                      </p>
+                      {ownApps.length > 0 ? (
+                        <div className="mt-2 space-y-2">
+                          {ownApps.map((app) => (
+                            <div
+                              key={app.id}
+                              className="rounded-[4px] border border-obsidian-600 bg-obsidian-950 p-3 text-xs"
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="font-semibold text-white uppercase">
+                                  {app.passTypeId} · {app.flowType} · v{app.draftVersion}
+                                </span>
+                                <StatusPill tone={app.status === 'held' ? 'success' : 'proposed'}>
+                                  {app.status === 'held' && !paidSalesEnabled
+                                    ? 'Approved — payment opens after launch approval'
+                                    : app.status}
+                                </StatusPill>
+                              </div>
+                              <p className="mt-1 text-gold-400">
+                                Server total: ₹{Math.round(app.computedTotalPaise / 100).toLocaleString('en-IN')} · Dates:{' '}
+                                {app.chosenDates.join(', ')}
+                              </p>
+                              {app.reviewNotes && (
+                                <p className="mt-1 text-gold-300">Reviewer note: {app.reviewNotes}</p>
+                              )}
+                              {app.missingItems.length > 0 && (
+                                <ul className="mt-2 space-y-1 text-warning">
+                                  {app.missingItems.map((m) => (
+                                    <li key={m}>• Missing: {m}</li>
+                                  ))}
+                                </ul>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-gold-400">
+                          {data.applications.length > 0
+                            ? `${data.applications.length} application(s) on file`
+                            : 'No applications submitted yet — create or resume a draft on /register.'}
+                        </p>
+                      )}
                     </li>
                   </ol>
+                  <div className="pt-2">
+                    <ButtonLink href="/register?flow=application" variant="primary">
+                      {ownApps.length > 0 ? 'Resume / Edit Application' : 'Start Pass Application'}
+                    </ButtonLink>
+                  </div>
                 </GlassPanel>
+
+                {facultyScoped.length > 0 && (
+                  <GlassPanel className="space-y-3">
+                    <div className="flex items-center gap-2">
+                      <CheckCircle2 className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+                      <h2 className="type-h3 text-gold-300">Faculty Escort Summary (1:15 Minor Policy)</h2>
+                    </div>
+                    {facultyScoped.map((del) => {
+                      const minors = del.delegationMembers.filter((m) => !m.is18Plus).length;
+                      const consented = del.delegationMembers.filter(
+                        (m) => m.guardianConsentStatus !== 'missing',
+                      ).length;
+                      return (
+                        <div
+                          key={del.id}
+                          className="rounded-[4px] border border-obsidian-600 bg-obsidian-950 p-3 text-xs text-gold-400"
+                        >
+                          <div className="font-semibold text-white">
+                            {del.institutionName || del.delegationCode} · {del.delegationMembers.length} delegates
+                          </div>
+                          <div className="mt-1">
+                            Under-18 count: {minors} · Consent records complete: {consented}/{del.delegationMembers.length} · Days:{' '}
+                            {del.chosenDates.join(' & ')}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </GlassPanel>
+                )}
               </div>
             ),
           },
@@ -146,7 +232,40 @@ export function ParticipantDashboard({
             id: 'team',
             label: copy.tabs.team,
             content:
-              data.delegations.length === 0 ? (
+              captainDelegations.length > 0 ? (
+                <GlassPanel className="space-y-4">
+                  {captainDelegations.map((del) => (
+                    <div
+                      key={del.id}
+                      className="space-y-2 rounded-[4px] border border-obsidian-600 bg-obsidian-950 p-4 text-xs"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-mono text-sm font-semibold text-gold-300">
+                          {del.delegationCode} · {del.institutionName || 'Delegation'}
+                        </span>
+                        <StatusPill tone="proposed">{del.status}</StatusPill>
+                      </div>
+                      <p className="text-gold-400">
+                        Members: {del.delegationMembers.length} (min 5 for institutional rate) · Total: ₹
+                        {Math.round(del.computedTotalPaise / 100).toLocaleString('en-IN')}
+                      </p>
+                      <ul className="space-y-1 border-t border-obsidian-700 pt-2">
+                        {del.delegationMembers.map((m) => (
+                          <li key={m.id} className="flex justify-between text-white">
+                            <span>
+                              {m.fullName} ({m.email})
+                            </span>
+                            <span className="text-gold-400">
+                              {m.passTypeId} · {m.memberStatus} · consent:{' '}
+                              {m.guardianConsentStatus !== 'missing' ? 'verified/provided' : 'missing'}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </GlassPanel>
+              ) : data.delegations.length === 0 ? (
                 <EmptyState
                   title={copy.emptyTeam}
                   description="Institution captains and team rosters (minimum 5 unique students for institutional passes) appear here."
@@ -169,10 +288,22 @@ export function ParticipantDashboard({
             id: 'itinerary',
             label: copy.tabs.itinerary,
             content: (
-              <EmptyState
-                title={copy.emptyItinerary}
-                description="Save sessions from the proposed schedule once published to build your personal IST timetable."
-              />
+              <GlassPanel className="space-y-3">
+                <p className="text-sm text-gold-400">
+                  Manage your personal schedule, buffer checks, and download calendar entries in IST (`Asia/Kolkata`).
+                </p>
+                <div className="flex flex-wrap gap-3">
+                  <ButtonLink href="/schedule" variant="secondary">
+                    Open Full Timetable
+                  </ButtonLink>
+                  <a
+                    href="/api/schedule/ics"
+                    className="inline-flex min-h-[44px] items-center rounded-[2px] border border-gold-500/40 px-4 text-xs font-medium text-gold-300 hover:text-white"
+                  >
+                    Export IST Calendar (.ics)
+                  </a>
+                </div>
+              </GlassPanel>
             ),
           },
           {

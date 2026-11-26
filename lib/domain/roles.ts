@@ -83,11 +83,20 @@ export const ACCOUNT_TYPE_OPTIONS: {
   },
 ];
 
-export type AdminModuleKey = 'overview' | 'users' | 'flags' | 'audit' | 'edition' | 'cms' | 'interest';
+export type AdminModuleKey =
+  | 'overview'
+  | 'users'
+  | 'registrations'
+  | 'flags'
+  | 'audit'
+  | 'edition'
+  | 'cms'
+  | 'interest';
 
 export const ADMIN_MODULE_ROLES: Record<AdminModuleKey, readonly AppRole[]> = {
   overview: STAFF_ROLES,
   users: ['super_admin', 'director', 'registration', 'institution_coordinator'],
+  registrations: ['super_admin', 'director', 'registration', 'institution_coordinator'],
   flags: ['super_admin', 'director'],
   audit: ['super_admin', 'director', 'finance', 'welfare_officer'],
   edition: ['super_admin', 'director', 'finance', 'competition_lead', 'content_editor'],

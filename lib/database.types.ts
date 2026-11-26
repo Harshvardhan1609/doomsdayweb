@@ -430,9 +430,48 @@ export interface Database {
         reviewed_by: string | null;
         reviewed_at: string | null;
         submitted_at: string | null;
+        draft_version: number;
+        terms_version: number;
+        terms_accepted_at: string | null;
+        division_id: string | null;
+        selected_events: string[];
+        reserved_common_events: string[];
+        reserve_events: string[];
+        computed_total_paise: number;
+        missing_items: unknown[];
+        idempotency_key: string | null;
         created_at: string;
         updated_at: string;
         created_by: string | null;
+      }>;
+      application_draft_revisions: GenericTable<{
+        id: string;
+        application_id: string;
+        version: number;
+        snapshot: Record<string, unknown>;
+        created_by: string | null;
+        created_at: string;
+      }>;
+      participant_category_allocations: GenericTable<{
+        id: string;
+        edition_id: string;
+        profile_id: string;
+        event_id: string;
+        application_id: string;
+        reservation_id: string | null;
+        allocation_role: 'player' | 'reserve' | 'common';
+        status: 'held' | 'confirmed' | 'released' | 'expired';
+        created_at: string;
+        updated_at: string;
+      }>;
+      message_deliveries: GenericTable<{
+        id: string;
+        outbox_id: string;
+        provider: string;
+        provider_message_id: string | null;
+        delivery_status: 'queued' | 'delivered' | 'bounced' | 'complained' | 'failed';
+        raw_event: Record<string, unknown>;
+        created_at: string;
       }>;
       launch_gates: GenericTable<{
         id: string;
@@ -723,6 +762,14 @@ export interface Database {
       check_and_increment_rate_limit: {
         Args: { p_bucket_key: string; p_max_attempts: number; p_window_seconds: number };
         Returns: { allowed: boolean; remaining: number; reset_at: string }[];
+      };
+      create_hold: {
+        Args: { p_application_id: string };
+        Returns: Record<string, unknown>;
+      };
+      release_expired_holds: {
+        Args: Record<string, never>;
+        Returns: number;
       };
     };
     Enums: {

@@ -141,3 +141,81 @@ export interface InterestAdminSnapshot {
   byRole: Array<{ role: string; count: number }>;
   byCategory: Array<{ category: string; count: number }>;
 }
+
+export type ApplicationStatus =
+  | 'draft'
+  | 'submitted'
+  | 'eligibility_review'
+  | 'changes_requested'
+  | 'approved'
+  | 'waitlisted'
+  | 'declined'
+  | 'held'
+  | 'payment_pending'
+  | 'confirmed'
+  | 'expired'
+  | 'cancelled'
+  | 'refund_pending'
+  | 'refunded';
+
+export interface DelegationMemberDraft {
+  id: string;
+  email: string;
+  fullName: string;
+  passTypeId: 'two_day' | 'competitor' | 'multi';
+  memberStatus: 'invited' | 'accepted' | 'verified' | 'removed';
+  selectedEvents: string[];
+  reserveEvents: string[];
+  reservedCommonEvents: string[];
+  guardianConsentStatus: 'not_required' | 'missing' | 'submitted' | 'verified';
+  is18Plus: boolean;
+}
+
+export interface RegistrationApplicationRecord {
+  id: string;
+  applicantProfileId: string;
+  applicantName: string;
+  applicantEmail: string;
+  flowType: 'visitor' | 'student' | 'delegation';
+  passTypeId: 'day' | 'two_day' | 'competitor' | 'multi';
+  chosenDates: Array<'2026-12-24' | '2026-12-25'>;
+  division: 'school' | 'college' | 'open';
+  is18Plus: boolean;
+  selectedEvents: string[];
+  reserveEvents: string[];
+  reservedCommonEvents: string[];
+  status: ApplicationStatus;
+  draftVersion: number;
+  termsVersion: number;
+  termsAcceptedAt: string | null;
+  computedTotalPaise: number;
+  reviewNotes: string | null;
+  missingItems: string[];
+  guardianConsentStatus: 'not_required' | 'missing' | 'submitted' | 'verified';
+  guardianName: string | null;
+  guardianPhone: string | null;
+  emergencyContactName: string | null;
+  emergencyContactPhone: string | null;
+  auditionPaths: Record<string, string>;
+  delegationId: string | null;
+  delegationCode: string | null;
+  institutionId: string | null;
+  institutionName: string | null;
+  facultyEscortName: string | null;
+  facultyEscortContact: string | null;
+  delegationMembers: DelegationMemberDraft[];
+  reservationExpiresAt: string | null;
+  waitlistRank: number | null;
+  idempotencyKey: string | null;
+  revisionHistory: Array<{ version: number; updatedAt: string; summary: string }>;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminRegistrationsSnapshot {
+  applications: RegistrationApplicationRecord[];
+  paidSalesEnabled: boolean;
+  esportsSalesEnabled: boolean;
+  bucketRemaining: Record<string, number>;
+  duplicateGroups: Array<{ email: string; applicationIds: string[] }>;
+}

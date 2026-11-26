@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { FileEdit, Flag, LayoutDashboard, ScrollText, Settings, UserPlus, Users } from 'lucide-react';
+import { ClipboardList, FileEdit, Flag, LayoutDashboard, ScrollText, Settings, UserPlus, Users } from 'lucide-react';
 import type { AuthenticatedActor } from '@/lib/domain/types';
 import { getAllowedAdminModules, type AdminModuleKey } from '@/lib/domain/roles';
 import { StatusPill } from '@/components/ui';
@@ -11,6 +11,7 @@ const NAV_META: Record<
   { href: string; label: string; icon: typeof LayoutDashboard }
 > = {
   overview: { href: '/admin', label: 'Overview', icon: LayoutDashboard },
+  registrations: { href: '/admin/registrations', label: 'Registrations', icon: ClipboardList },
   users: { href: '/admin/users', label: 'Users & roles', icon: Users },
   cms: { href: '/admin/cms', label: 'CMS & Pricing', icon: FileEdit },
   interest: { href: '/admin/interest', label: 'Interest List', icon: UserPlus },

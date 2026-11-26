@@ -409,6 +409,146 @@ describe('Supabase Migrations, Seed, RLS & Constraints (PostgreSQL)', () => {
     });
   });
 
+  it('enforces create_hold invariants, draft versioning, last-slot 20x concurrency race, and waitlist release', async () => {
+    // 1. Draft revision versioning + minor missing consent denial + Day Access + Ideathon denial
+    const minorAppRes = await db.query<{ id: string }>(`
+      INSERT INTO public.applications (edition_id, applicant_profile_id, pass_type_id, chosen_dates, selected_events, reserved_common_events, status, draft_version)
+      VALUES ('${EDITION_ID}', '${USER_A}', 'day', ARRAY['2026-12-24'::date], '{}', ARRAY['ideathon'], 'draft', 1)
+      RETURNING id;
+    `);
+    const minorAppId = minorAppRes.rows[0]!.id;
+
+    // Bump draft version -> records revision #2 automatically
+    await db.query(`UPDATE public.applications SET draft_version = 2 WHERE id = '${minorAppId}';`);
+    const revRes = await db.query<{ count: number }>(
+      `SELECT count(*)::int AS count FROM public.application_draft_revisions WHERE application_id = '${minorAppId}';`,
+    );
+    expect(revRes.rows[0]?.count).toBe(2);
+
+    // Day Access + Ideathon denied
+    const dayIdeathonHold = await db.query<{ res: { ok: boolean; error_code: string } }>(
+      `SELECT public.create_hold('${minorAppId}') AS res;`,
+    );
+    expect(dayIdeathonHold.rows[0]?.res.ok).toBe(false);
+    expect(dayIdeathonHold.rows[0]?.res.error_code).toBe('BOTH_DAYS_REQUIRED');
+
+    // Missing verified guardian consent denied for minor (ensure USER_A is under-18 with pending consent)
+    await db.exec(`
+      INSERT INTO public.participant_profiles (profile_id, division, age_band, is_18_plus)
+      VALUES ('${USER_A}', 'school', '14_17', false)
+      ON CONFLICT (profile_id) DO UPDATE SET is_18_plus = false;
+      UPDATE public.guardian_consents SET status = 'pending' WHERE profile_id = '${USER_A}';
+      UPDATE public.applications
+      SET pass_type_id = 'two_day', chosen_dates = ARRAY['2026-12-24'::date, '2026-12-25'::date], reserved_common_events = ARRAY['painting'], draft_version = 3
+      WHERE id = '${minorAppId}';
+    `);
+    const unverifiedMinorHold = await db.query<{ res: { ok: boolean; error_code: string } }>(
+      `SELECT public.create_hold('${minorAppId}') AS res;`,
+    );
+    expect(unverifiedMinorHold.rows[0]?.res.ok).toBe(false);
+    expect(unverifiedMinorHold.rows[0]?.res.error_code).toBe('MISSING_CONSENT');
+
+    // Verify minor consent -> check underage esports denial, then succeed on painting
+    await db.exec(`
+      UPDATE public.guardian_consents SET status = 'verified' WHERE profile_id = '${USER_A}';
+      UPDATE public.feature_flags SET enabled = true WHERE key = 'esports_sales_enabled';
+    `);
+    const minorEsportsRes = await db.query<{ id: string }>(`
+      INSERT INTO public.applications (edition_id, applicant_profile_id, pass_type_id, chosen_dates, selected_events, status)
+      VALUES ('${EDITION_ID}', '${USER_A}', 'competitor', ARRAY['2026-12-24'::date, '2026-12-25'::date], ARRAY['bgmi'], 'submitted')
+      RETURNING id;
+    `);
+    const underageEsportsHold = await db.query<{ res: { ok: boolean; error_code: string } }>(
+      `SELECT public.create_hold('${minorEsportsRes.rows[0]!.id}') AS res;`,
+    );
+    expect(underageEsportsHold.rows[0]?.res.ok).toBe(false);
+    expect(underageEsportsHold.rows[0]?.res.error_code).toBe('UNDERAGE_ESPORTS');
+    await db.query(`UPDATE public.feature_flags SET enabled = false WHERE key = 'esports_sales_enabled';`);
+
+    // Delegation < 5 verified members denied institutional hold
+    const smallDelegAppRes = await db.query<{ id: string }>(`
+      INSERT INTO public.applications (edition_id, applicant_profile_id, delegation_id, pass_type_id, chosen_dates, status)
+      VALUES ('${EDITION_ID}', '${CAPTAIN_A}', 'aaaaaaaa-1111-4000-8000-000000000001', 'two_day', ARRAY['2026-12-24'::date, '2026-12-25'::date], 'submitted')
+      RETURNING id;
+    `);
+    const smallDelegHold = await db.query<{ res: { ok: boolean; error_code: string } }>(
+      `SELECT public.create_hold('${smallDelegAppRes.rows[0]!.id}') AS res;`,
+    );
+    expect(smallDelegHold.rows[0]?.res.ok).toBe(false);
+    expect(smallDelegHold.rows[0]?.res.error_code).toBe('DELEGATION_MIN_FIVE');
+
+    // Verified minor Two-Day hold succeeds & consumes BOTH day buckets!
+    const twoDayHold = await db.query<{ res: { ok: boolean } }>(
+      `SELECT public.create_hold('${minorAppId}') AS res;`,
+    );
+    expect(twoDayHold.rows[0]?.res.ok).toBe(true);
+
+    // Verify Two-Day consumed 1 place on BOTH 24 Dec & 25 Dec
+    const dayBuckets = await db.query<{ target_date: string; committed_count: number }>(`
+      SELECT target_date::text, committed_count FROM public.capacity_buckets
+      WHERE edition_id = '${EDITION_ID}' AND bucket_type = 'day'
+      ORDER BY target_date ASC;
+    `);
+    expect(dayBuckets.rows.map((r) => r.committed_count)).toEqual([1, 1]);
+
+    // 2. Last-slot concurrent race: set event-robotics remaining capacity to 1 and run 20 concurrent create_hold calls!
+    await db.query(`
+      UPDATE public.capacity_buckets SET total_capacity = 1, committed_count = 0
+      WHERE edition_id = '${EDITION_ID}' AND bucket_key = 'event-robotics';
+    `);
+
+    const raceAppIds: string[] = [];
+    for (let i = 0; i < 20; i++) {
+      const uid = crypto.randomUUID();
+      await db.query(
+        `INSERT INTO auth.users (id, email) VALUES ('${uid}', 'racer.${i}@jodhpur.edu.in');`,
+      );
+      await db.query(
+        `INSERT INTO public.profiles (id, email, full_name) VALUES ('${uid}', 'racer.${i}@jodhpur.edu.in', 'Racer ${i}') ON CONFLICT (id) DO UPDATE SET full_name = EXCLUDED.full_name;`,
+      );
+      await db.query(
+        `INSERT INTO public.participant_profiles (profile_id, division, age_band, is_18_plus) VALUES ('${uid}', 'college', '18_plus', true);`,
+      );
+      const rApp = await db.query<{ id: string }>(`
+        INSERT INTO public.applications (edition_id, applicant_profile_id, pass_type_id, chosen_dates, selected_events, status)
+        VALUES ('${EDITION_ID}', '${uid}', 'competitor', ARRAY['2026-12-24'::date, '2026-12-25'::date], ARRAY['robotics'], 'submitted')
+        RETURNING id;
+      `);
+      raceAppIds.push(rApp.rows[0]!.id);
+    }
+
+    const raceResults = await Promise.all(
+      raceAppIds.map((id) =>
+        db.query<{ res: { ok: boolean; waitlisted?: boolean; error_code?: string } }>(
+          `SELECT public.create_hold('${id}') AS res;`,
+        ),
+      ),
+    );
+
+    const successes = raceResults.filter((r) => r.rows[0]?.res.ok === true);
+    const waitlisted = raceResults.filter((r) => r.rows[0]?.res.waitlisted === true);
+    expect(successes).toHaveLength(1);
+    expect(waitlisted).toHaveLength(19);
+
+    // 3. Hold expiry releases slot & promotes first waitlist entry to notified + queues outbox notice
+    await db.query(`
+      UPDATE public.reservations SET expires_at = now() - interval '1 minute'
+      WHERE application_id = '${raceAppIds[0]}' OR status = 'held' AND application_id = ANY(ARRAY[${raceAppIds.map((id) => `'${id}'::uuid`).join(',')}]);
+    `);
+    const released = await db.query<{ cnt: number }>(`SELECT public.release_expired_holds() AS cnt;`);
+    expect(released.rows[0]?.cnt).toBeGreaterThanOrEqual(1);
+
+    const notifiedWl = await db.query<{ status: string }>(
+      `SELECT status FROM public.waitlist_entries WHERE event_id = 'robotics' AND position_rank = 1;`,
+    );
+    expect(notifiedWl.rows[0]?.status).toBe('notified');
+
+    const wlOutbox = await db.query<{ template_key: string }>(
+      `SELECT template_key FROM public.message_outbox WHERE template_key = 'waitlist_offer';`,
+    );
+    expect(wlOutbox.rows.length).toBeGreaterThanOrEqual(1);
+  });
+
   it('executes reversible rollback cleanly', async () => {
     const rollbackSql = fs.readFileSync(
       path.resolve(process.cwd(), 'supabase/rollbacks/00_rollback_all.sql'),
