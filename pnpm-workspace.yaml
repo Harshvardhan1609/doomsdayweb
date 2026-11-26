@@ -1,0 +1,9 @@
+minimumReleaseAgeExclude:
+  - lucide-react@1.81.0
+allowBuilds:
+  '@parcel/watcher': true
+  '@swc/core': true
+  esbuild: true
+  sharp: true
+  supabase: true
+  unrs-resolver: true

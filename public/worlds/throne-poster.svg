@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540" role="img" aria-label="Hall of the Last Protocol empty throne architectural illustration">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#030806" />
+      <stop offset="65%" stop-color="#07120E" />
+      <stop offset="100%" stop-color="#0B1F17" />
+    </linearGradient>
+    <linearGradient id="windowGlow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2EE06F" stop-opacity="0.45" />
+      <stop offset="55%" stop-color="#C7B484" stop-opacity="0.55" />
+      <stop offset="100%" stop-color="#0E7A45" stop-opacity="0.18" />
+    </linearGradient>
+    <linearGradient id="floorReflect" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1FB85A" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#030806" stop-opacity="0.95" />
+    </linearGradient>
+    <radialGradient id="godRay" cx="50%" cy="28%" r="55%">
+      <stop offset="0%" stop-color="#F3E6C7" stop-opacity="0.24" />
+      <stop offset="50%" stop-color="#1FB85A" stop-opacity="0.1" />
+      <stop offset="100%" stop-color="#030806" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <rect width="960" height="540" fill="url(#bg)" />
+  <rect width="960" height="540" fill="url(#godRay)" />
+
+  <!-- Three gothic-Rajput lancet windows -->
+  <g stroke="#C7B484" stroke-opacity="0.45" stroke-width="2">
+    <path d="M270 390 V135 Q310 65 350 135 V390 Z" fill="url(#windowGlow)" />
+    <path d="M415 390 V90 Q480 25 545 90 V390 Z" fill="url(#windowGlow)" />
+    <path d="M610 390 V135 Q650 65 690 135 V390 Z" fill="url(#windowGlow)" />
+  </g>
+
+  <!-- Stained glass leaded tracery -->
+  <g stroke="#07120E" stroke-width="2.5" opacity="0.78">
+    <line x1="310" y1="95" x2="310" y2="390" />
+    <line x1="480" y1="55" x2="480" y2="390" />
+    <line x1="650" y1="95" x2="650" y2="390" />
+    <line x1="270" y1="210" x2="350" y2="210" />
+    <line x1="415" y1="185" x2="545" y2="185" />
+    <line x1="415" y1="280" x2="545" y2="280" />
+    <line x1="610" y1="210" x2="690" y2="210" />
+    <circle cx="480" cy="128" r="24" fill="none" stroke="#C7B484" stroke-width="1.5" />
+  </g>
+
+  <!-- Stepped obsidian dais -->
+  <g fill="#0B1F17" stroke="#69503A" stroke-width="1.5">
+    <rect x="280" y="424" width="400" height="16" />
+    <rect x="315" y="408" width="330" height="16" />
+    <rect x="350" y="392" width="260" height="16" />
+  </g>
+
+  <!-- Empty architectural throne (strictly unoccupied, geometric steel & gold bevel) -->
+  <g fill="#07120E" stroke="#C7B484" stroke-width="2">
+    <polygon points="435,392 446,245 480,220 514,245 525,392" />
+    <rect x="444" y="348" width="72" height="14" fill="#102B22" />
+    <line x1="422" y1="326" x2="444" y2="348" />
+    <line x1="538" y1="326" x2="516" y2="348" />
+    <line x1="480" y1="238" x2="480" y2="342" stroke="#2EE06F" stroke-opacity="0.55" />
+  </g>
+
+  <!-- Wet obsidian floor reflection -->
+  <rect x="0" y="440" width="960" height="100" fill="url(#floorReflect)" />
+  <line x1="120" y1="440" x2="840" y2="440" stroke="#C7B484" stroke-opacity="0.35" stroke-width="1" />
+</svg>

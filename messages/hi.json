@@ -1,0 +1,83 @@
+{
+  "meta": {
+    "title": "SINVERSE DOOMSDAY — द लास्ट प्रोटोकॉल | 24–25 दिसंबर 2026, जोधपुर",
+    "description": "SIN School of AI द्वारा आयोजित स्वतंत्र अंतर-विद्यालय व अंतर-महाविद्यालय तकनीक, गेमिंग, कला, प्रदर्शन और पॉप-कल्चर महोत्सव। प्रस्तावित तिथियाँ: 24–25 दिसंबर 2026, जोधपुर।"
+  },
+  "common": {
+    "skipToContent": "मुख्य सामग्री पर जाएँ",
+    "organiserLabel": "आयोजक: SIN School of AI",
+    "parentCreditLabel": "SIN Technologies की एक पहल",
+    "proposedBadge": "प्रस्तावित",
+    "venuePending": "स्थान की घोषणा शीघ्र",
+    "istSuffix": "IST",
+    "tba": "घोषणा शीघ्र"
+  },
+  "nav": {
+    "home": "होम",
+    "events": "इवेंट्स",
+    "schedule": "कार्यक्रम",
+    "passes": "पास",
+    "institutions": "संस्थान",
+    "signIn": "साइन इन",
+    "registerInterest": "रुचि दर्ज करें",
+    "openMenu": "नेविगेशन मेनू खोलें",
+    "closeMenu": "नेविगेशन मेनू बंद करें"
+  },
+  "controls": {
+    "languageLabel": "भाषा",
+    "switchToEnglish": "EN",
+    "switchToHindi": "हिं",
+    "audioMuted": "ध्वनि बंद",
+    "audioUnmuted": "ध्वनि चालू",
+    "audioToggleLabel": "पृष्ठभूमि ध्वनि बदलें",
+    "qualityLabel": "दृश्य गुणवत्ता",
+    "qualityAuto": "ऑटो",
+    "qualityLite": "लाइट",
+    "qualityMedium": "मध्यम",
+    "qualityCinematic": "सिनेमैटिक",
+    "countdownLabel": "प्रोटोकॉल उलटी गिनती",
+    "countdownDays": "दिन",
+    "countdownHours": "घं",
+    "countdownMinutes": "मि",
+    "countdownSeconds": "से",
+    "countdownLive": "प्रोटोकॉल सक्रिय"
+  },
+  "hero": {
+    "eyebrow": "SIN SCHOOL OF AI की प्रस्तुति",
+    "subtitle": "THE LAST PROTOCOL",
+    "tagline": "ब्लैकआउट से पहले बनाओ। अपनी दुनिया की रक्षा करो।",
+    "metaLine": "24–25 दिसंबर 2026 · जोधपुर · प्रस्तावित तिथियाँ; स्थान की घोषणा शीघ्र",
+    "storyLead": "नल इंजन हर संभावित जोधपुर को मिटा रहा है। ब्लैकआउट और पुनर्निर्माण के बीच छह रचनात्मक प्रणालियाँ खड़ी हैं।",
+    "ctaExploreEvents": "इवेंट्स देखें",
+    "ctaPasses": "पास देखें",
+    "ctaRegisterInterest": "रुचि दर्ज करें",
+    "posterCaption": "रिक्त सिंहासन · द लास्ट प्रोटोकॉल का सभागार",
+    "posterAlt": "पन्ना और सुनहरी खिड़की की रोशनी से प्रकाशित सिंहासन कक्ष की अवधारणा झलक (2D स्थिर दृश्य)"
+  },
+  "zones": {
+    "sectionTitle": "छह प्रणालियों को पुनः स्थापित करें",
+    "sectionLead": "प्रत्येक विधा साझा जोधपुर शहर मानचित्र में एक पैनल जोड़ती है। कथा की प्रगति निर्णायक प्रतियोगिता अंकों से अलग रहती है।",
+    "disciplineLabel": "विधा",
+    "mapPanelLabel": "शहर मानचित्र पैनल",
+    "storyRoleLabel": "प्रोटोकॉल मिशन"
+  },
+  "status": {
+    "title": "प्रस्तावित संस्करण · पारदर्शी स्थिति",
+    "notice": "तिथियाँ, पास, नियम और क्षमताएँ परिसर स्वीकृति, विधिक समीक्षा और लॉन्च अनुमति मिलने तक प्रस्तावित योजना हैं। अनुमति से पहले सशुल्क बिक्री बंद है।"
+  },
+  "footer": {
+    "organiser": "आयोजक: SIN School of AI",
+    "parent": "मूल संस्था: SIN Technologies",
+    "disclaimer": "SIN School of AI द्वारा आयोजित एक स्वतंत्र महोत्सव। Marvel, Disney, Comic Con India या किसी भी गेम प्रकाशक से संबद्ध नहीं है।",
+    "links": {
+      "about": "परिचय",
+      "faq": "सवाल-जवाब",
+      "accessibility": "सुगम्यता",
+      "rules": "नियम",
+      "privacy": "गोपनीयता",
+      "terms": "शर्तें",
+      "refunds": "रिफंड नीति",
+      "contact": "संपर्क"
+    }
+  }
+}

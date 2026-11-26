@@ -1,0 +1,83 @@
+{
+  "meta": {
+    "title": "SINVERSE DOOMSDAY — THE LAST PROTOCOL | 24–25 Dec 2026, Jodhpur",
+    "description": "An independent inter-school and inter-college technology, gaming, performance, art and pop-culture festival by SIN School of AI in Jodhpur. Proposed dates: 24–25 December 2026."
+  },
+  "common": {
+    "skipToContent": "Skip to main content",
+    "organiserLabel": "Organised by SIN School of AI",
+    "parentCreditLabel": "A wing of SIN Technologies",
+    "proposedBadge": "Proposed",
+    "venuePending": "Venue to be announced",
+    "istSuffix": "IST",
+    "tba": "To be announced"
+  },
+  "nav": {
+    "home": "Home",
+    "events": "Events",
+    "schedule": "Schedule",
+    "passes": "Passes",
+    "institutions": "Institutions",
+    "signIn": "Sign in",
+    "registerInterest": "Register interest",
+    "openMenu": "Open navigation menu",
+    "closeMenu": "Close navigation menu"
+  },
+  "controls": {
+    "languageLabel": "Language",
+    "switchToEnglish": "EN",
+    "switchToHindi": "हिं",
+    "audioMuted": "Sound off",
+    "audioUnmuted": "Sound on",
+    "audioToggleLabel": "Toggle ambient sound",
+    "qualityLabel": "Visual quality",
+    "qualityAuto": "Auto",
+    "qualityLite": "Lite",
+    "qualityMedium": "Medium",
+    "qualityCinematic": "Cinematic",
+    "countdownLabel": "Protocol countdown",
+    "countdownDays": "D",
+    "countdownHours": "H",
+    "countdownMinutes": "M",
+    "countdownSeconds": "S",
+    "countdownLive": "PROTOCOL ACTIVE"
+  },
+  "hero": {
+    "eyebrow": "SIN SCHOOL OF AI PRESENTS",
+    "subtitle": "THE LAST PROTOCOL",
+    "tagline": "Build the future. Defend your world.",
+    "metaLine": "24–25 December 2026 · Jodhpur · Proposed dates; venue to be announced",
+    "storyLead": "The Null Engine is erasing every possible Jodhpur. Six creative systems stand between blackout and restoration.",
+    "ctaExploreEvents": "Explore events",
+    "ctaPasses": "Passes",
+    "ctaRegisterInterest": "Register interest",
+    "posterCaption": "THE EMPTY THRONE · HALL OF THE LAST PROTOCOL",
+    "posterAlt": "Concept key visual of the ruined gothic-Rajput throne hall lit by emerald and gold window shafts (2D static fallback)"
+  },
+  "zones": {
+    "sectionTitle": "RESTORE THE SIX SYSTEMS",
+    "sectionLead": "Each discipline adds one panel to the shared Jodhpur city map. Story progress stays separate from judged competition scores.",
+    "disciplineLabel": "Discipline",
+    "mapPanelLabel": "City-map panel",
+    "storyRoleLabel": "Protocol mission"
+  },
+  "status": {
+    "title": "PROPOSED EDITION · STATUS TRANSPARENCY",
+    "notice": "Dates, passes, rules, and capacities are proposed planning baselines pending host campus confirmation, legal review, and launch-gate approvals. Paid sales remain closed until gates are verified."
+  },
+  "footer": {
+    "organiser": "Organised by SIN School of AI",
+    "parent": "Parent organisation: SIN Technologies",
+    "disclaimer": "An independent festival by SIN School of AI. Not affiliated with Marvel, Disney, Comic Con India or any game publisher.",
+    "links": {
+      "about": "About",
+      "faq": "FAQ",
+      "accessibility": "Accessibility",
+      "rules": "Rules",
+      "privacy": "Privacy",
+      "terms": "Terms",
+      "refunds": "Refunds",
+      "contact": "Contact"
+    }
+  }
+}
