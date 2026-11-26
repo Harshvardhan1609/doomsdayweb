@@ -3,6 +3,7 @@
 
 DROP VIEW IF EXISTS public.public_sponsors_view;
 
+DROP TABLE IF EXISTS public.rate_limit_events CASCADE;
 DROP TABLE IF EXISTS public.launch_gates CASCADE;
 DROP TABLE IF EXISTS public.release_approvals CASCADE;
 DROP TABLE IF EXISTS public.restricted_incidents CASCADE;
@@ -96,6 +97,8 @@ DROP TABLE IF EXISTS public.role_assignments CASCADE;
 DROP TABLE IF EXISTS public.profiles CASCADE;
 DROP TABLE IF EXISTS public.audit_log CASCADE;
 
+DROP FUNCTION IF EXISTS public.handle_new_auth_user() CASCADE;
+DROP FUNCTION IF EXISTS public.check_and_increment_rate_limit(text, integer, integer);
 DROP FUNCTION IF EXISTS public.enforce_capacity_floor();
 DROP FUNCTION IF EXISTS public.enforce_application_status_transition();
 DROP FUNCTION IF EXISTS public.is_captain_of(uuid);

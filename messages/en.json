@@ -79,5 +79,68 @@
       "refunds": "Refunds",
       "contact": "Contact"
     }
+  },
+  "auth": {
+    "loginTitle": "SIGN IN TO SINVERSE",
+    "loginLead": "Enter your email to receive a one-time passcode or sign-in link. No passwords needed.",
+    "emailLabel": "Email address",
+    "emailPlaceholder": "you@institution.edu.in",
+    "sendOtpButton": "Send sign-in code",
+    "otpLabel": "6-digit verification code",
+    "verifyOtpButton": "Verify & continue",
+    "googleButton": "Continue with Google",
+    "phoneLabel": "Mobile number (optional)",
+    "phoneOtpButton": "Send SMS code",
+    "genericAuthNotice": "If that address can receive sign-in mail, a code and magic link have been dispatched.",
+    "rateLimited": "Too many sign-in attempts. Please wait a moment and try again.",
+    "logoutLabel": "Sign out",
+    "accountTitle": "ACCOUNT & PRIVACY PREFERENCES",
+    "mfaTitle": "STAFF MULTI-FACTOR AUTHENTICATION",
+    "mfaLead": "All staff roles require TOTP authenticator verification (AAL2) before accessing operational tools.",
+    "forbiddenTitle": "ACCESS DENIED",
+    "forbiddenLead": "Your current account or assurance level does not permit access to this route."
+  },
+  "onboarding": {
+    "title": "COMPLETE YOUR PROTOCOL PROFILE",
+    "lead": "Your progress saves automatically. Collects minimum details only — no Aadhaar or bank details required.",
+    "accountTypesLabel": "How are you joining SINVERSE DOOMSDAY?",
+    "fullNameLabel": "Full name",
+    "phoneLabel": "Phone number (optional)",
+    "institutionLabel": "School, college, or organisation",
+    "institutionSearchPlaceholder": "Search verified institutions or enter a new name",
+    "divisionLabel": "Participation division",
+    "classOrCourseLabel": "Class (6–12) or course / year",
+    "ageBandLabel": "Age band",
+    "is18PlusLabel": "I confirm I am 18 years or older",
+    "minorNoticeTitle": "Guardian consent & faculty escort required for under-18 participants",
+    "minorNoticeBody": "For student safety, participants under 18 require verified parent/guardian consent and a nominated adult faculty escort (1 adult per 15 minors) before paid confirmation.",
+    "saveDraft": "Save draft",
+    "completeButton": "Save & continue to dashboard"
+  },
+  "dashboard": {
+    "title": "PARTICIPANT COMMAND CENTER",
+    "tabs": {
+      "overview": "Overview",
+      "tickets": "Tickets",
+      "team": "Team / Delegation",
+      "itinerary": "Itinerary",
+      "submissions": "Submissions",
+      "support": "Support"
+    },
+    "emptyTickets": "No tickets yet — sales open after approval.",
+    "emptyTeam": "No delegation or competition team linked yet.",
+    "emptyItinerary": "No sessions added to your itinerary yet.",
+    "emptySubmissions": "No competition submissions uploaded yet.",
+    "emptySupport": "No open support inquiries."
+  },
+  "admin": {
+    "title": "ORGANIZER COMMAND CENTER",
+    "nav": {
+      "overview": "Overview",
+      "users": "Users & roles",
+      "flags": "Feature flags",
+      "audit": "Audit log",
+      "edition": "Edition settings"
+    }
   }
 }

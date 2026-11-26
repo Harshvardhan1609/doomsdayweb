@@ -5,6 +5,32 @@ const eslintConfig = [
   ...nextVitals,
   ...nextTs,
   {
+    files: ['components/**/*.{ts,tsx}', 'lib/supabase/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                '@/lib/server/supabase/*',
+                '@/lib/server/supabase/**',
+                '@/lib/server/authz',
+                '@/lib/server/data/*',
+                '@/lib/server/data/**',
+                '@/lib/server/rate-limit',
+                '@/lib/server/logger',
+                '@/lib/server/test-harness',
+              ],
+              message:
+                'Client components and browser modules must never import server-only database, authz, or service-key modules.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     ignores: [
       '.next/**',
       'out/**',

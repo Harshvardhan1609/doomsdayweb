@@ -52,6 +52,9 @@ export interface Database {
         marketing_opt_in: boolean;
         transactional_consent_at: string | null;
         onboarding_completed_at: string | null;
+        onboarding_step: number;
+        onboarding_draft: Json;
+        under_18_flagged: boolean;
         data_export_requested_at: string | null;
         deletion_requested_at: string | null;
         deleted_at: string | null;
@@ -509,6 +512,23 @@ export interface Database {
         updated_at: string;
         created_by: string | null;
       }>;
+      tickets: GenericTable<{
+        id: string;
+        edition_id: string;
+        profile_id: string;
+        application_id: string;
+        order_id: string | null;
+        pass_type_id: string;
+        ticket_code: string;
+        token_hash: string;
+        validity_dates: string[];
+        status: 'issued' | 'active' | 'used' | 'revoked' | 'transferred' | 'refunded';
+        revoked_at: string | null;
+        revoke_reason: string | null;
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
       volunteer_posts: GenericTable<{
         id: string;
         edition_id: string;
@@ -532,6 +552,14 @@ export interface Database {
         created_at: string;
         updated_at: string;
         created_by: string | null;
+      }>;
+      rate_limit_events: GenericTable<{
+        id: string;
+        bucket_key: string;
+        window_start: string;
+        attempts: number;
+        created_at: string;
+        updated_at: string;
       }>;
       rubric_versions: GenericTable<{
         id: string;
@@ -581,6 +609,10 @@ export interface Database {
       owns_profile: { Args: { target_profile_id: string }; Returns: boolean };
       is_captain_of: { Args: { target_delegation_id: string }; Returns: boolean };
       in_institution: { Args: { target_institution_id: string }; Returns: boolean };
+      check_and_increment_rate_limit: {
+        Args: { p_bucket_key: string; p_max_attempts: number; p_window_seconds: number };
+        Returns: { allowed: boolean; remaining: number; reset_at: string }[];
+      };
     };
     Enums: {
       app_role: AppRole;

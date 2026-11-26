@@ -52,7 +52,8 @@ beforeAll(async () => {
     CREATE SCHEMA IF NOT EXISTS auth;
     CREATE TABLE IF NOT EXISTS auth.users (
       id uuid PRIMARY KEY,
-      email text UNIQUE NOT NULL
+      email text UNIQUE NOT NULL,
+      raw_user_meta_data jsonb DEFAULT '{}'::jsonb
     );
 
     CREATE OR REPLACE FUNCTION auth.uid()
@@ -115,7 +116,8 @@ beforeAll(async () => {
       ('${CAPTAIN_A}', 'captaina@example.test', 'Captain A'),
       ('${CAPTAIN_B}', 'captainb@example.test', 'Captain B'),
       ('${STAFF_WELFARE}', 'welfare@example.test', 'Welfare Officer'),
-      ('${STAFF_ZONE}', 'zonestaff@example.test', 'Zone Staff');
+      ('${STAFF_ZONE}', 'zonestaff@example.test', 'Zone Staff')
+    ON CONFLICT (id) DO UPDATE SET full_name = EXCLUDED.full_name;
 
     INSERT INTO public.role_assignments (user_id, role, reason, granted_by) VALUES
       ('${STAFF_WELFARE}', 'welfare_officer', 'Test setup', '${STAFF_WELFARE}'),
@@ -338,6 +340,40 @@ describe('Supabase Migrations, Seed, RLS & Constraints (PostgreSQL)', () => {
     await expect(
       db.query(`DELETE FROM public.ledger_entries WHERE id = '${ledgerRes.rows[0]!.id}';`),
     ).rejects.toThrow(/append-only/i);
+  });
+
+  it('enforces Postgres-backed rate limiter and records role/flag audit_log rows', async () => {
+    const r1 = await db.query<{ allowed: boolean; remaining: number }>(
+      `SELECT allowed, remaining FROM public.check_and_increment_rate_limit('otp:test-ip', 2, 300);`,
+    );
+    const r2 = await db.query<{ allowed: boolean; remaining: number }>(
+      `SELECT allowed, remaining FROM public.check_and_increment_rate_limit('otp:test-ip', 2, 300);`,
+    );
+    const r3 = await db.query<{ allowed: boolean; remaining: number }>(
+      `SELECT allowed, remaining FROM public.check_and_increment_rate_limit('otp:test-ip', 2, 300);`,
+    );
+    expect(r1.rows[0]?.allowed).toBe(true);
+    expect(r2.rows[0]?.allowed).toBe(true);
+    expect(r3.rows[0]?.allowed).toBe(false);
+
+    // Role grant & flag change both write audit_log via DB triggers
+    await db.query(`
+      INSERT INTO public.role_assignments (user_id, role, reason, granted_by)
+      VALUES ('${USER_A}', 'content_editor', 'Prompt 3 role grant audit test', '${STAFF_WELFARE}');
+    `);
+    await db.query(`
+      UPDATE public.feature_flags
+      SET enabled = true, updated_reason = 'Audit test toggle'
+      WHERE key = 'public_results_enabled';
+    `);
+
+    const auditSummary = await db.query<{ table_name: string; action: string }>(`
+      SELECT table_name, action FROM public.audit_log
+      WHERE table_name IN ('role_assignments', 'feature_flags')
+      ORDER BY created_at DESC;
+    `);
+    expect(auditSummary.rows.some((r) => r.table_name === 'role_assignments' && r.action === 'INSERT')).toBe(true);
+    expect(auditSummary.rows.some((r) => r.table_name === 'feature_flags' && r.action === 'UPDATE')).toBe(true);
   });
 
   it('executes reversible rollback cleanly', async () => {
