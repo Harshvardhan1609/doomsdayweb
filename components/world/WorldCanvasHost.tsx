@@ -74,12 +74,7 @@ export function WorldCanvasHost({ immersiveEnabled }: { immersiveEnabled: boolea
     const onScroll = () => {
       const maxScroll = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
       setScrollProgress(Math.min(Math.max(window.scrollY / maxScroll, 0), 1));
-      // Pause animation when user scrolls completely past the hero viewport on /
-      if (pathname === '/') {
-        setVisibility({ isCanvasInView: window.scrollY < window.innerHeight * 1.15 });
-      } else {
-        setVisibility({ isCanvasInView: true });
-      }
+      setVisibility({ isCanvasInView: true });
     };
 
     const onVisibility = () => {

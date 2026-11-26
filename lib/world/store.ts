@@ -1,7 +1,37 @@
 'use client';
 
 import { create } from 'zustand';
+import type { ZoneId } from '@/lib/config/zones';
 import type { ResolvedQualityTier, UserQualityPreference } from './quality';
+import { getWorldAudioManager } from './audio';
+
+export type ChapterId =
+  | 'throne'
+  | 'fracture'
+  | 'worlds'
+  | 'zones'
+  | 'passes'
+  | 'community'
+  | 'finale';
+
+export interface StoryPanelDto {
+  zoneId: ZoneId;
+  panelTitle: string;
+  panelTitleHi: string;
+  cityLandmark: string;
+  cityLandmarkHi: string;
+  restorationStatus: 'fractured' | 'in_progress' | 'restored';
+}
+
+export function resolveChapterFromProgress(p: number): ChapterId {
+  if (p < 0.15) return 'throne';
+  if (p < 0.28) return 'fracture';
+  if (p < 0.48) return 'worlds';
+  if (p < 0.68) return 'zones';
+  if (p < 0.8) return 'passes';
+  if (p < 0.94) return 'community';
+  return 'finale';
+}
 
 const AUDIO_STORAGE_KEY = 'sinverse_audio_muted';
 const QUALITY_STORAGE_KEY = 'sinverse_quality_tier';
@@ -32,6 +62,11 @@ export interface WorldStoreState {
   scrollProgress: number;
   isTabVisible: boolean;
   isCanvasInView: boolean;
+  activeChapter: ChapterId;
+  focusedZoneId: ZoneId | null;
+  pointerParallax: { x: number; y: number };
+  storyPanels: StoryPanelDto[];
+  portalTravelTarget: ZoneId | null;
 
   // Null Engine FX (max 600ms, max 3 flashes/sec, never on forms/checkout)
   glitchActive: boolean;
@@ -57,6 +92,10 @@ export interface WorldStoreState {
   setScrollProgress: (p: number) => void;
   setVisibility: (partial: { isTabVisible?: boolean; isCanvasInView?: boolean }) => void;
   setMetrics: (metrics: WorldPerfMetrics) => void;
+  setFocusedZoneId: (zoneId: ZoneId | null) => void;
+  setPointerParallax: (x: number, y: number) => void;
+  setStoryPanels: (panels: StoryPanelDto[]) => void;
+  setPortalTravelTarget: (zoneId: ZoneId | null) => void;
   triggerNullGlitch: (reason?: string, durationMs?: number) => boolean;
 }
 
@@ -109,6 +148,11 @@ export const useWorldStore = create<WorldStoreState>((set, get) => ({
   scrollProgress: 0,
   isTabVisible: true,
   isCanvasInView: true,
+  activeChapter: 'throne',
+  focusedZoneId: null,
+  pointerParallax: { x: 0, y: 0 },
+  storyPanels: [],
+  portalTravelTarget: null,
 
   glitchActive: false,
   glitchIntensity: 0,
@@ -197,6 +241,7 @@ export const useWorldStore = create<WorldStoreState>((set, get) => ({
     } catch {
       // ignore
     }
+    getWorldAudioManager().unlockFromUserGesture(!muted);
     set({ audioMuted: muted });
   },
 
@@ -206,9 +251,24 @@ export const useWorldStore = create<WorldStoreState>((set, get) => ({
 
   setLoadState: (loadProgress, loadError = null) => set({ loadProgress, loadError }),
 
-  setScrollProgress: (scrollProgress) => set({ scrollProgress }),
+  setScrollProgress: (scrollProgress) => {
+    const nextChapter = resolveChapterFromProgress(scrollProgress);
+    if (get().activeChapter !== nextChapter) {
+      set({ scrollProgress, activeChapter: nextChapter });
+    } else {
+      set({ scrollProgress });
+    }
+  },
 
   setVisibility: (partial) => set((state) => ({ ...state, ...partial })),
+
+  setFocusedZoneId: (focusedZoneId) => set({ focusedZoneId }),
+
+  setPointerParallax: (x, y) => set({ pointerParallax: { x, y } }),
+
+  setStoryPanels: (storyPanels) => set({ storyPanels }),
+
+  setPortalTravelTarget: (portalTravelTarget) => set({ portalTravelTarget }),
 
   setMetrics: (metrics) => {
     if (typeof window !== 'undefined') {

@@ -57,6 +57,22 @@ export interface AdminAuditRow {
   createdAt: string;
 }
 
+export interface PublicPassOffer {
+  id: PassId;
+  publicName: string;
+  publicNameHi: string;
+  internalAlias: string;
+  validityDays: 1 | 2;
+  competitiveChoices: 0 | 1 | 2;
+  summary: string;
+  summaryHi: string;
+  publicPricePaise: number;
+  institutionPricePaise: number;
+  institutionMinMembers: number;
+  priceVersion: number;
+  priceStatus: string;
+}
+
 export interface AdminFlagRow {
   key: keyof FeatureFlags;
   enabled: boolean;

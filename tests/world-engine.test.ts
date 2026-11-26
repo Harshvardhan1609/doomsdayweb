@@ -2,7 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { computeTierCaps } from '@/lib/world/quality';
-import { triggerNullGlitch, useWorldStore } from '@/lib/world/store';
+import { getWorldAudioManager } from '@/lib/world/audio';
+import { resolveChapterFromProgress, triggerNullGlitch, useWorldStore } from '@/lib/world/store';
 
 function collectTsFiles(dir: string): string[] {
   const results: string[] = [];
@@ -77,6 +78,17 @@ describe('3D Engine Tiers, Null Glitch Guardrails & Bundle Isolation', () => {
       window.matchMedia = origMatchMedia;
       vi.useRealTimers();
     }
+  });
+
+  it('maps storyboard progress deterministically to chapters and keeps audio muted by default', () => {
+    expect(resolveChapterFromProgress(0.05)).toBe('throne');
+    expect(resolveChapterFromProgress(0.2)).toBe('fracture');
+    expect(resolveChapterFromProgress(0.35)).toBe('worlds');
+    expect(resolveChapterFromProgress(0.55)).toBe('zones');
+    expect(resolveChapterFromProgress(0.72)).toBe('passes');
+    expect(resolveChapterFromProgress(0.85)).toBe('community');
+    expect(resolveChapterFromProgress(0.97)).toBe('finale');
+    expect(getWorldAudioManager().isMuted()).toBe(true);
   });
 
   it('keeps Three.js and 3D world modules completely isolated from admin, dashboard, and scanner bundles', () => {

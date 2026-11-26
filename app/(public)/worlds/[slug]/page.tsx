@@ -8,6 +8,7 @@ import {
   getZoneBySlug,
 } from '@/lib/server/data/public';
 import { ButtonLink, GlassPanel, StatusPill, ZoneBadge } from '@/components/ui';
+import { WorldArrivalBridge } from '@/components/public/WorldArrivalBridge';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,10 +29,13 @@ export async function generateMetadata({
 
 export default async function WorldDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ portal?: string }>;
 }) {
   const { slug } = await params;
+  const query = await searchParams;
   const zone = getZoneBySlug(slug);
   if (!zone) notFound();
 
@@ -45,9 +49,11 @@ export default async function WorldDetailPage({
   const isHi = locale === 'hi';
   const zoneEvents = events.filter((e) => e.zoneId === zone.id);
   const displayName = getZoneDisplayName(zone, flags.franchise_names_enabled, locale);
+  const isPortalArrival = query.portal === '1';
 
   return (
     <div className="protocol-container space-y-8 py-12">
+      <WorldArrivalBridge zoneName={displayName} isPortalArrival={isPortalArrival} locale={locale} />
       <header
         className="space-y-4 rounded-[4px] border border-obsidian-600 bg-obsidian-800 p-8"
         style={{ borderTopWidth: '4px', borderTopColor: zone.accent }}

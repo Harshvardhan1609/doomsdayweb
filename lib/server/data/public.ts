@@ -1,6 +1,6 @@
 import { createSupabaseAdminClient } from '@/lib/server/supabase/admin';
 import { DEFAULT_FEATURE_FLAGS, getFeatureFlags, type FeatureFlags } from '@/lib/config/flags';
-import { PASS_LIST, type PassId } from '@/lib/config/passes';
+import { PASS_LIST } from '@/lib/config/passes';
 import { ZONE_LIST, type ZoneConfig, type ZoneId } from '@/lib/config/zones';
 import {
   EDITION_ID,
@@ -10,21 +10,9 @@ import {
 } from '@/lib/domain/seed-catalogue';
 import { getPublicHarnessStore } from '@/lib/server/harness-store';
 
-export interface PublicPassOffer {
-  id: PassId;
-  publicName: string;
-  publicNameHi: string;
-  internalAlias: string;
-  validityDays: 1 | 2;
-  competitiveChoices: 0 | 1 | 2;
-  summary: string;
-  summaryHi: string;
-  publicPricePaise: number;
-  institutionPricePaise: number;
-  institutionMinMembers: number;
-  priceVersion: number;
-  priceStatus: string;
-}
+import type { PublicPassOffer } from '@/lib/domain/types';
+
+export type { PublicPassOffer };
 
 export interface PublishedSponsorItem {
   id: string;
@@ -208,6 +196,52 @@ export async function getUserItinerarySessionIds(profileId: string | null): Prom
 
 export async function getFaqData() {
   return getPublicHarnessStore().faqs;
+}
+
+export interface PublicStoryPanel {
+  zoneId: ZoneId;
+  panelTitle: string;
+  panelTitleHi: string;
+  cityLandmark: string;
+  cityLandmarkHi: string;
+  restorationStatus: 'fractured' | 'in_progress' | 'restored';
+  sortOrder: number;
+}
+
+const DEFAULT_STORY_PANELS: PublicStoryPanel[] = ZONE_LIST.map((z, idx) => ({
+  zoneId: z.id,
+  panelTitle: `System ${idx + 1}: ${z.publicName}`,
+  panelTitleHi: `प्रणाली ${idx + 1}: ${z.publicNameHi}`,
+  cityLandmark: z.cityMapPanel,
+  cityLandmarkHi: z.cityMapPanelHi,
+  restorationStatus: 'fractured',
+  sortOrder: idx + 1,
+}));
+
+export async function getStoryPanelsData(): Promise<PublicStoryPanel[]> {
+  if (process.env.E2E_TEST_HARNESS === '1' && process.env.NODE_ENV !== 'production') {
+    return DEFAULT_STORY_PANELS;
+  }
+  try {
+    const admin = createSupabaseAdminClient();
+    const { data, error } = await admin
+      .from('story_panels')
+      .select('zone_id, panel_title, panel_title_hi, city_landmark, city_landmark_hi, restoration_status, sort_order')
+      .eq('edition_id', EDITION_ID)
+      .order('sort_order', { ascending: true });
+    if (error || !data || data.length === 0) return DEFAULT_STORY_PANELS;
+    return data.map((row) => ({
+      zoneId: row.zone_id as ZoneId,
+      panelTitle: row.panel_title,
+      panelTitleHi: row.panel_title_hi,
+      cityLandmark: row.city_landmark,
+      cityLandmarkHi: row.city_landmark_hi,
+      restorationStatus: row.restoration_status as PublicStoryPanel['restorationStatus'],
+      sortOrder: row.sort_order,
+    }));
+  } catch {
+    return DEFAULT_STORY_PANELS;
+  }
 }
 
 export async function getLegalDocData(slug: 'rules' | 'privacy' | 'terms' | 'refunds') {

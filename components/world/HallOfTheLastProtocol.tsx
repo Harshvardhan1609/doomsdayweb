@@ -12,6 +12,9 @@ import {
   createLancetArchShape,
   createSandstoneNormalTexture,
 } from './proceduralMaterials';
+import { HallChapters3D } from './HallChapters3D';
+import { CityMapTapestry3D } from './CityMapTapestry3D';
+import { PORTAL_ARC_POSITIONS } from './ZonePortalRoom3D';
 
 export function HallOfTheLastProtocol() {
   const resolvedTier = useWorldStore((s) => s.resolvedTier);
@@ -227,10 +230,44 @@ export function HallOfTheLastProtocol() {
     }
   }, []);
 
-  // Reusable lookAt target to prevent per-frame Vector3 allocations
-  const lookTarget = useMemo(() => new THREE.Vector3(0, 3.2, -12.5), []);
+  // Deterministic CatmullRom camera spline + lookAt spline (0.0 -> 1.0 across Chapters 01-07)
+  const { cameraCurve, lookCurve } = useMemo(() => {
+    const camPts = [
+      new THREE.Vector3(0, 2.7, 11.4),   // 01 #throne start
+      new THREE.Vector3(0, 2.8, 3.6),    // 01 #throne dolly
+      new THREE.Vector3(0.4, 5.4, -7.2), // 02 #fracture lift through windows
+      new THREE.Vector3(1.2, 6.2, -16.8),// 02 #fracture shards vista
+      new THREE.Vector3(0, 4.9, -20.5),  // 03 #worlds 6 districts half-ring
+      new THREE.Vector3(-4.2, 4.3, -23.0),// 04 #zones arc sweep left
+      new THREE.Vector3(4.2, 4.3, -23.0), // 04 #zones arc sweep right
+      new THREE.Vector3(-1.4, 3.6, -15.6),// 05 #passes sanctuary
+      new THREE.Vector3(1.2, 4.0, -7.8),  // 06 #community tapestry view
+      new THREE.Vector3(0, 4.5, -7.2),    // 07 #finale convergence on S emblem
+    ];
+    const lookPts = [
+      new THREE.Vector3(0, 2.9, -12.8),  // throne
+      new THREE.Vector3(0, 3.5, -13.0),  // throne + S
+      new THREE.Vector3(0, 4.9, -16.5),  // lancet arch lift
+      new THREE.Vector3(0, 4.2, -23.0),  // shards
+      new THREE.Vector3(0, 4.2, -27.5),  // six districts core
+      new THREE.Vector3(-4.4, 4.2, -27.5),// left portals
+      new THREE.Vector3(4.4, 4.2, -27.5), // right portals
+      new THREE.Vector3(0, 3.6, -13.2),   // throne & passes
+      new THREE.Vector3(5.0, 4.0, -11.4), // city-map tapestry
+      new THREE.Vector3(0, 4.9, -12.6),   // converging S emblem
+    ];
+    return {
+      cameraCurve: new THREE.CatmullRomCurve3(camPts, false, 'catmullrom', 0.45),
+      lookCurve: new THREE.CatmullRomCurve3(lookPts, false, 'catmullrom', 0.45),
+    };
+  }, []);
+
+  const targetCamPosRef = useRef(new THREE.Vector3());
+  const lookTargetRef = useRef(new THREE.Vector3(0, 3.2, -12.5));
 
   useFrame((state, delta) => {
+    const targetCamPos = targetCamPosRef.current;
+    const lookTarget = lookTargetRef.current;
     const store = useWorldStore.getState();
     const elapsed = state.clock.elapsedTime;
     const glitchVal = store.glitchActive ? 1.0 : 0.0;
@@ -254,23 +291,49 @@ export function HallOfTheLastProtocol() {
       emblemGroupRef.current.rotation.y = Math.sin(elapsed * 0.45) * 0.09;
     }
 
-    // Deterministic scroll-tied + intro camera dolly (42 deg FOV ~ 42mm lens feel)
-    const p = THREE.MathUtils.clamp(store.scrollProgress, 0, 1);
-    const introOffset = store.introSkipped ? 0 : Math.max(0, 1 - elapsed * 0.35) * 2.5;
-    const targetZ = THREE.MathUtils.lerp(10.5 + introOffset, -1.8, Math.min(p * 1.6, 1));
-    const targetY = THREE.MathUtils.lerp(2.7, 4.2, Math.min(p * 1.4, 1));
-    const targetX = Math.sin(elapsed * 0.18) * 0.25;
+    // Never move camera while user is typing in a form field
+    const activeTag = typeof document !== 'undefined' ? document.activeElement?.tagName : undefined;
+    const isTypingInForm = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT';
 
-    const damp = 1 - Math.exp(-delta * 4.5);
-    const camPos = state.camera.position;
-    camPos.set(
-      THREE.MathUtils.lerp(camPos.x, targetX, damp),
-      THREE.MathUtils.lerp(camPos.y, targetY, damp),
-      THREE.MathUtils.lerp(camPos.z, targetZ, damp),
-    );
+    if (!isTypingInForm) {
+      const p = THREE.MathUtils.clamp(store.scrollProgress, 0, 1);
 
-    lookTarget.set(0, THREE.MathUtils.lerp(3.1, 4.4, p), -12.8);
-    state.camera.lookAt(lookTarget);
+      if (store.portalTravelTarget && PORTAL_ARC_POSITIONS[store.portalTravelTarget]) {
+        const portalPos = PORTAL_ARC_POSITIONS[store.portalTravelTarget];
+        targetCamPos.set(portalPos[0] * 0.85, portalPos[1], portalPos[2] + 3.2);
+        lookTarget.set(portalPos[0], portalPos[1], portalPos[2]);
+      } else {
+        cameraCurve.getPointAt(p, targetCamPos);
+        lookCurve.getPointAt(p, lookTarget);
+
+        // Gentle initial architectural drift only at top of page when intro wasn't skipped
+        if (p < 0.02 && !store.introSkipped) {
+          targetCamPos.z += Math.max(0, 1 - elapsed * 0.35) * 1.4;
+        }
+        // Subtle cursor parallax in Worlds chapter on desktop
+        if (!store.isMobile && store.activeChapter === 'worlds') {
+          targetCamPos.x += store.pointerParallax.x * 0.65;
+          targetCamPos.y += store.pointerParallax.y * 0.25;
+        }
+      }
+
+      const damp = 1 - Math.exp(-delta * 6.5);
+      const camPos = state.camera.position;
+      camPos.set(
+        THREE.MathUtils.lerp(camPos.x, targetCamPos.x, damp),
+        THREE.MathUtils.lerp(camPos.y, targetCamPos.y, damp),
+        THREE.MathUtils.lerp(camPos.z, targetCamPos.z, damp),
+      );
+      state.camera.lookAt(lookTarget);
+
+      if (typeof window !== 'undefined') {
+        (window as unknown as { __SINVERSE_CAMERA_POSE__?: unknown }).__SINVERSE_CAMERA_POSE__ = {
+          scrollProgress: Number(p.toFixed(3)),
+          target: targetCamPos.toArray().map((n) => Number(n.toFixed(3))),
+          lookAt: lookTarget.toArray().map((n) => Number(n.toFixed(3))),
+        };
+      }
+    }
   });
 
   return (
@@ -470,6 +533,10 @@ export function HallOfTheLastProtocol() {
       {caps.dustCount > 0 && (
         <points name="Dust_Motes_System" geometry={dustGeo} material={resources.dustMat} />
       )}
+
+      {/* Storyboard Chapter Beats & City-Map Tapestry */}
+      <HallChapters3D />
+      <CityMapTapestry3D />
     </group>
   );
 }

@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "license": "Original SIN School of AI works only (empty until composer stems are delivered)",
+  "slots": {
+    "ambient": {
+      "label": "Hall Ambient (choir pad, wind in stone hall, subtle tabla/dhol pulse)",
+      "file": null,
+      "mutedByDefault": true
+    },
+    "glassChime": {
+      "label": "Stained-Glass Chime (hover off by default)",
+      "file": null,
+      "hoverEnabledByDefault": false
+    },
+    "steelClick": {
+      "label": "Steel Click (button press)",
+      "file": null
+    },
+    "risingShimmer": {
+      "label": "Rising Shimmer (unlock / protocol scan success)",
+      "file": null
+    },
+    "nullSubGlitch": {
+      "label": "Null Engine Sub-Bass + Reverse Glitch",
+      "file": null
+    }
+  }
+}

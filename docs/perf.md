@@ -57,3 +57,17 @@
 ### Open Verification To-Do (Physical Hardware)
 - **Real mid-range Android Chrome device test (Snapdragon 6xx/7xx / Helio class on mobile 4G):** Headless desktop Chromium emulation (`Pixel 5` + `4x CPU` throttling) cannot replicate mobile tile-based GPU fill-rate under `MeshPhysicalMaterial` transmission and post-processing. Physical Android Chrome + Safari iOS frame-time testing remains an open hardware validation item before public launch.
 - **Dedicated 3D artist GLBs:** Procedural Hall v1 node names match `docs/3d-pipeline.md`; artist-sculpted `.glb` passes (`LOD0`/`LOD1`, baked AO, KTX2/Meshopt) remain on the asset backlog.
+
+## Prompt 6 Measurements (Full 7-Chapter Scroll Storyboard, GSAP Spline & Tapestry)
+- **Measured on:** 2026-11-26 (production build `next start`, Chromium headless PerformanceObserver + real click interaction INP on `/` across Lite, Medium, Cinematic)
+
+| Profile / Device | Quality Tier | LCP | INP (real UI toggle click) | CLS | FPS | Scene Geometries / Textures |
+|---|---|---|---|---|---|---|
+| Desktop Chrome (`1280×800`) | Lite | **488 ms** | **112 ms** | **0** | N/A (WebGL off) | `0 / 0` |
+| Desktop Chrome (`1280×800`) | Medium | **612 ms** | **16 ms** | **0** | **208 FPS** | `66 / 23` (incl. composer RTs) |
+| Desktop Chrome (`1280×800`) | Cinematic | **668 ms** | **16 ms** | **0** | **240 FPS** | `56 / 29` (incl. SSR reflector/composer) |
+| Android Chrome Emulation (`Pixel 5`) | Medium | **620 ms** | **64 ms** | **0** | **161 FPS** | `52 / 4` (`33` draw calls, `8,235` triangles) |
+
+### Assets Still Needed (3D Artist & Composer Backlog)
+- **3D Artist:** High-poly-baked Blender `.glb` passes for Hall columns/jaali/windows (`LOD0`/`LOD1`), distinct Jodhpur district silhouettes (Mehrangarh rampart/clocktower/stepwell meshes), and custom 3D zone sanctuary portal dioramas (`public/worlds/*.glb`) per `docs/3d-pipeline.md`.
+- **Sound Composer:** Original audio stems (`ambient`, `glassChime`, `steelClick`, `risingShimmer`, `nullSubGlitch`) wired into `public/audio/audio-manifest.json` per `docs/audio-pipeline.md` (no commercial/stock soundtracks).
