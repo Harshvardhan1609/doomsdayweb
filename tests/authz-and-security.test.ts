@@ -44,13 +44,19 @@ describe('Authz Role Matrix & Security Boundaries', () => {
     // finance sees overview, audit, edition; not flags or users
     expect(getAllowedAdminModules(['finance'])).toEqual(['overview', 'audit', 'edition']);
 
-    // super_admin sees all 5 admin modules
+    // content_editor sees overview, edition, cms; registration sees overview, users, interest
+    expect(getAllowedAdminModules(['content_editor'])).toEqual(['overview', 'edition', 'cms']);
+    expect(getAllowedAdminModules(['registration'])).toEqual(['overview', 'users', 'interest']);
+
+    // super_admin sees all 7 admin modules
     expect(getAllowedAdminModules(['super_admin'])).toEqual([
       'overview',
       'users',
       'flags',
       'audit',
       'edition',
+      'cms',
+      'interest',
     ]);
 
     expect(getPrimaryDestinationForUser({ roles: [], onboardingCompleted: false })).toBe('/onboarding');

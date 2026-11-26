@@ -13,6 +13,7 @@ import {
   type ActionResult,
 } from '@/lib/server/logger';
 import { getHarnessAdminState } from '@/lib/server/data/admin';
+import { getPublicHarnessStore } from '@/lib/server/harness-store';
 
 const grantRoleSchema = z.object({
   targetUserId: z.string().uuid('Select a valid user.'),
@@ -40,7 +41,7 @@ const toggleFlagSchema = z.object({
 });
 
 const csvExportSchema = z.object({
-  module: z.enum(['users', 'audit']),
+  module: z.enum(['users', 'audit', 'interest']),
   maskPii: z.boolean().default(true),
 });
 
@@ -358,6 +359,55 @@ export async function exportAdminCsvAction(
             csvCell(email),
             csvCell(row.full_name),
             csvCell((row.account_types ?? []).join(';')),
+            csvCell(row.created_at),
+          ].join(','),
+        );
+      }
+    }
+  } else if (module === 'interest') {
+    lines.push(
+      'id,full_name,email,applicant_role,institution_name,categories,preferred_dates,outbox_status,marketing_opt_in,created_at',
+    );
+    if (actor.isTestHarness && process.env.NODE_ENV !== 'production') {
+      for (const row of getPublicHarnessStore().interestRegistrations) {
+        const email = maskPii ? maskEmail(row.email) : row.email;
+        lines.push(
+          [
+            csvCell(row.id),
+            csvCell(row.fullName),
+            csvCell(email),
+            csvCell(row.applicantRole),
+            csvCell(row.institutionName ?? ''),
+            csvCell(row.categoriesOfInterest.join(';')),
+            csvCell(row.preferredDates.join(';')),
+            csvCell(row.outboxStatus),
+            csvCell(String(row.marketingOptIn)),
+            csvCell(row.createdAt),
+          ].join(','),
+        );
+      }
+    } else {
+      const admin = createSupabaseAdminClient();
+      const { data } = await admin
+        .from('interest_registrations')
+        .select(
+          'id, full_name, email, applicant_role, institution_name, categories_of_interest, preferred_dates, marketing_opt_in, created_at',
+        )
+        .order('created_at', { ascending: false })
+        .limit(1000);
+      for (const row of data ?? []) {
+        const email = maskPii ? maskEmail(row.email) : row.email;
+        lines.push(
+          [
+            csvCell(row.id),
+            csvCell(row.full_name),
+            csvCell(email),
+            csvCell(row.applicant_role),
+            csvCell(row.institution_name ?? ''),
+            csvCell((row.categories_of_interest ?? []).join(';')),
+            csvCell((row.preferred_dates ?? []).join(';')),
+            csvCell('queued'),
+            csvCell(String(row.marketing_opt_in)),
             csvCell(row.created_at),
           ].join(','),
         );

@@ -376,6 +376,39 @@ describe('Supabase Migrations, Seed, RLS & Constraints (PostgreSQL)', () => {
     expect(auditSummary.rows.some((r) => r.table_name === 'feature_flags' && r.action === 'UPDATE')).toBe(true);
   });
 
+  it('enforces user_itineraries isolation and content_editor CMS permissions', async () => {
+    const sessRes = await db.query<{ id: string }>(`
+      INSERT INTO public.event_sessions (edition_id, event_id, room_id, title, title_hi, session_kind, starts_at, ends_at, is_published)
+      VALUES ('${EDITION_ID}', 'hackathon', 'forge-lab', 'Hackathon Check-in', 'हैकाथॉन चेक-इन', 'competition', '2026-12-24 10:00 Asia/Kolkata', '2026-12-24 12:00 Asia/Kolkata', true)
+      RETURNING id;
+    `);
+    const sessId = sessRes.rows[0]!.id;
+
+    await asRole('authenticated', USER_A, async () => {
+      await db.query(`
+        INSERT INTO public.user_itineraries (edition_id, profile_id, session_id)
+        VALUES ('${EDITION_ID}', '${USER_A}', '${sessId}');
+      `);
+      const own = await db.query('SELECT id FROM public.user_itineraries;');
+      expect(own.rows).toHaveLength(1);
+    });
+
+    await asRole('authenticated', USER_B, async () => {
+      const other = await db.query('SELECT id FROM public.user_itineraries;');
+      expect(other.rows).toHaveLength(0);
+    });
+
+    // USER_A was granted content_editor in the previous test
+    await asRole('authenticated', USER_A, async () => {
+      await db.query(`
+        INSERT INTO public.faq (edition_id, category, locale, question, answer, sort_order, status)
+        VALUES ('${EDITION_ID}', 'general', 'en', 'Editor FAQ Test', 'Verified by content_editor', 99, 'published');
+      `);
+      const faqs = await db.query(`SELECT question FROM public.faq WHERE question = 'Editor FAQ Test';`);
+      expect(faqs.rows).toHaveLength(1);
+    });
+  });
+
   it('executes reversible rollback cleanly', async () => {
     const rollbackSql = fs.readFileSync(
       path.resolve(process.cwd(), 'supabase/rollbacks/00_rollback_all.sql'),

@@ -3,6 +3,7 @@
 
 DROP VIEW IF EXISTS public.public_sponsors_view;
 
+DROP TABLE IF EXISTS public.user_itineraries CASCADE;
 DROP TABLE IF EXISTS public.rate_limit_events CASCADE;
 DROP TABLE IF EXISTS public.launch_gates CASCADE;
 DROP TABLE IF EXISTS public.release_approvals CASCADE;

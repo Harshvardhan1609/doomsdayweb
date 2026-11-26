@@ -9,7 +9,7 @@ export function CsvExportButton({
   module,
   label = 'Export CSV (PII masked)',
 }: {
-  module: 'users' | 'audit';
+  module: 'users' | 'audit' | 'interest';
   label?: string;
 }) {
   const [exporting, setExporting] = useState(false);

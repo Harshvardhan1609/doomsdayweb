@@ -26,4 +26,17 @@
 - Other: `11,659` bytes
 
 ### Notes for Subsequent Prompts
-- Loading only the active locale's Devanagari fonts (`Noto Sans Devanagari` / `Tiro Devanagari Hindi`) when `locale === 'hi'` and avoiding initial `opacity: 0` on the hero `<h1>` animation will bring simulated 4G mobile LCP below the `2.5 s` target in Prompt 4.
+- Loading only the active locale's Devanagari fonts (`Noto Sans Devanagari` / `Tiro Devanagari Hindi`) when `locale === 'hi'` and avoiding initial `opacity: 0` on the hero `<h1>` animation reduced `/` CLS to `0` (`0.007 -> 0`) and TBT to `20 ms`.
+
+## Prompt 4 Measurements (Public Routes, SSR + CMS)
+- **Measured on:** 2026-11-26 (production build `next start`, mobile emulation, Lighthouse CLI against `http://127.0.0.1:3000`)
+
+| Route | Performance | Accessibility | Best Practices | SEO | FCP | LCP | TBT | CLS | Speed Index |
+|---|---|---|---|---|---|---|---|---|---|
+| `/` | **85** | **100** | **100** | **100** | **0.9 s** | **4.3 s** | **20 ms** | **0** | **0.9 s** |
+| `/events` | **100** | **100** | **100** | **100** | **0.9 s** | **0.9 s** | **20 ms** | **0** | **1.4 s** |
+| `/passes` | **100** | **100** | **100** | **100** | **0.8 s** | **0.8 s** | **20 ms** | **0** | **1.3 s** |
+
+### Assessment vs Targets (LCP <= 2.5 s, CLS <= 0.1)
+- `/events` and `/passes` meet all Prompt 4 targets (`100` across all 4 Lighthouse categories, LCP `0.9 s` / `0.8 s`, CLS `0`).
+- `/` scores `100` on Accessibility / Best Practices / SEO, CLS `0`, TBT `20 ms`, and Performance `85` with simulated 4G mobile LCP `4.3 s` (above the `2.5 s` target due to the hero visual element load/decode under mobile 4G throttling; `/events` and `/passes` pass). Next pass candidate: smaller inline hero backdrop or priority preloaded hero lockup/poster.

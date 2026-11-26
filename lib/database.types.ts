@@ -586,6 +586,117 @@ export interface Database {
         updated_at: string;
         created_by: string | null;
       }>;
+      user_itineraries: GenericTable<{
+        id: string;
+        edition_id: string;
+        profile_id: string;
+        session_id: string;
+        created_at: string;
+        updated_at: string;
+      }>;
+      content_blocks: GenericTable<{
+        id: string;
+        edition_id: string;
+        block_key: string;
+        locale: 'en' | 'hi';
+        title: string;
+        body: string;
+        status: 'draft' | 'in_review' | 'published' | 'archived';
+        version: number;
+        published_at: string | null;
+        published_by: string | null;
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
+      asset_registry: GenericTable<{
+        id: string;
+        storage_bucket: string;
+        storage_path: string;
+        alt_text: string;
+        source: string;
+        licence: string;
+        approval_status: 'pending' | 'approved' | 'rejected' | 'expired';
+        approved_by: string | null;
+        approved_at: string | null;
+        expires_at: string | null;
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
+      support_cases: GenericTable<{
+        id: string;
+        edition_id: string;
+        profile_id: string | null;
+        sender_name: string;
+        sender_email: string;
+        topic: string;
+        message: string;
+        consent_given: boolean;
+        status: 'open' | 'in_progress' | 'resolved' | 'closed';
+        assigned_to: string | null;
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
+      message_outbox: GenericTable<{
+        id: string;
+        edition_id: string | null;
+        recipient_profile_id: string | null;
+        recipient_email: string;
+        template_key: string;
+        locale: 'en' | 'hi';
+        payload: Record<string, unknown>;
+        status: 'queued' | 'sending' | 'sent' | 'failed' | 'cancelled';
+        attempts: number;
+        next_attempt_at: string;
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
+      release_approvals: GenericTable<{
+        id: string;
+        edition_id: string;
+        scope: string;
+        entity_table: string;
+        entity_id: string;
+        impact_summary: string | null;
+        requested_by: string | null;
+        approved_by: string | null;
+        status: 'pending' | 'approved' | 'rejected';
+        approved_at: string | null;
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
+      faq: GenericTable<{
+        id: string;
+        edition_id: string;
+        category: string;
+        locale: 'en' | 'hi';
+        question: string;
+        answer: string;
+        sort_order: number;
+        status: 'draft' | 'published' | 'archived';
+        version: number;
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
+      notices: GenericTable<{
+        id: string;
+        edition_id: string;
+        severity: 'info' | 'warning' | 'emergency';
+        locale: 'en' | 'hi';
+        title: string;
+        body: string;
+        status: 'draft' | 'published' | 'archived';
+        published_at: string | null;
+        expires_at: string | null;
+        created_at: string;
+        updated_at: string;
+        created_by: string | null;
+      }>;
     };
     Views: {
       public_sponsors_view: {

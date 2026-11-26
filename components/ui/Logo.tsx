@@ -59,7 +59,7 @@ export function Logo({
         priority={priority}
         style={{
           width: `${resolvedWidth}px`,
-          height: 'auto',
+          height: `${resolvedHeight}px`,
           minWidth: `${asset.minWidthPx}px`,
         }}
         className="block select-none object-contain"

@@ -62,13 +62,16 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const locale = await getLocale();
   const messages = await getMessages();
 
-  const fontVars = [
-    cinzel.variable,
-    inter.variable,
-    jetbrainsMono.variable,
-    notoDevanagari.variable,
-    tiroHindi.variable,
-  ].join(' ');
+  const fontVars =
+    locale === 'hi'
+      ? [
+          cinzel.variable,
+          inter.variable,
+          jetbrainsMono.variable,
+          notoDevanagari.variable,
+          tiroHindi.variable,
+        ].join(' ')
+      : [cinzel.variable, inter.variable, jetbrainsMono.variable].join(' ');
 
   return (
     <html lang={locale} className={fontVars}>

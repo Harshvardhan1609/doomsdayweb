@@ -283,11 +283,9 @@ html[lang='hi'] .type-h2 {
 /* Signature animations */
 @keyframes protocol-title-tracking {
   from {
-    opacity: 0;
-    letter-spacing: 0.6em;
+    letter-spacing: 0.44em;
   }
   to {
-    opacity: 1;
     letter-spacing: 0.24em;
   }
 }

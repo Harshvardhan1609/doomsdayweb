@@ -84,7 +84,7 @@ test.describe('Homepage v0 Acceptance', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'hi');
 
     // Toggle back to English
-    await page.getByRole('button', { name: 'EN' }).click();
+    await page.getByRole('button', { name: 'EN', exact: true }).click();
     await expect(page.getByText('Build the future. Defend your world.')).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   });

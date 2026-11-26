@@ -1,5 +1,7 @@
 import type { AppRole } from '@/lib/database.types';
 import type { FeatureFlags } from '@/lib/config/flags';
+import type { PassId } from '@/lib/config/passes';
+import type { SeedEventRecord } from '@/lib/domain/seed-catalogue';
 
 export type AssuranceLevel = 'aal1' | 'aal2';
 
@@ -61,4 +63,65 @@ export interface AdminFlagRow {
   description: string;
   updatedReason: string | null;
   updatedAt: string;
+}
+
+export interface HarnessPassPriceVersion {
+  id: string;
+  passTypeId: PassId;
+  version: number;
+  publicPricePaise: number;
+  institutionPricePaise: number;
+  institutionMinMembers: number;
+  status: 'draft' | 'published' | 'archived';
+}
+
+export interface HarnessInterestRecord {
+  id: string;
+  fullName: string;
+  email: string;
+  phone: string | null;
+  applicantRole: 'visitor' | 'student' | 'captain' | 'faculty' | 'vendor' | 'sponsor';
+  institutionName: string | null;
+  categoriesOfInterest: string[];
+  preferredDates: string[];
+  marketingOptIn: boolean;
+  sourceLocale: 'en' | 'hi';
+  outboxStatus: 'queued' | 'sent';
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface HarnessContentBlock {
+  id: string;
+  blockKey: string;
+  locale: 'en' | 'hi';
+  title: string;
+  body: string;
+  status: 'draft' | 'in_review' | 'published' | 'archived';
+  version: number;
+  updatedAt: string;
+}
+
+export interface HarnessAssetRecord {
+  id: string;
+  storagePath: string;
+  altText: string;
+  source: string;
+  licence: string;
+  approvalStatus: 'pending' | 'approved';
+  createdAt: string;
+}
+
+export interface CmsDashboardData {
+  contentBlocks: HarnessContentBlock[];
+  passVersions: Array<HarnessPassPriceVersion & { label: string }>;
+  events: SeedEventRecord[];
+  assets: HarnessAssetRecord[];
+  canPublishMaterial: boolean;
+}
+
+export interface InterestAdminSnapshot {
+  records: HarnessInterestRecord[];
+  byRole: Array<{ role: string; count: number }>;
+  byCategory: Array<{ category: string; count: number }>;
 }
