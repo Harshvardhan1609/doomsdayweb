@@ -31,6 +31,37 @@ const eslintConfig = [
     },
   },
   {
+    files: [
+      'app/admin/**/*.{ts,tsx}',
+      'app/dashboard/**/*.{ts,tsx}',
+      'app/check-in/**/*.{ts,tsx}',
+      'app/judge/**/*.{ts,tsx}',
+      'components/admin/**/*.{ts,tsx}',
+      'components/dashboard/**/*.{ts,tsx}',
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                'three',
+                'three/*',
+                '@react-three/*',
+                '@/components/world/*',
+                '@/lib/world/*',
+                'r3f-perf',
+              ],
+              message:
+                'Admin, dashboard, and scanner bundles must remain isolated and never import Three.js or 3D world modules.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     ignores: [
       '.next/**',
       'out/**',

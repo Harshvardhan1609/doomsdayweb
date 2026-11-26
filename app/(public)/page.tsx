@@ -69,10 +69,11 @@ export default async function HomePage() {
                 <div className="overflow-hidden rounded-[2px] border border-gold-500/30 bg-obsidian-950">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src="/worlds/throne-poster.svg"
+                    src="/worlds/throne-poster.webp"
                     alt={t('hero.posterAlt')}
                     width={960}
                     height={540}
+                    fetchPriority="high"
                     className="block aspect-video w-full object-cover"
                   />
                 </div>

@@ -39,4 +39,21 @@
 
 ### Assessment vs Targets (LCP <= 2.5 s, CLS <= 0.1)
 - `/events` and `/passes` meet all Prompt 4 targets (`100` across all 4 Lighthouse categories, LCP `0.9 s` / `0.8 s`, CLS `0`).
-- `/` scores `100` on Accessibility / Best Practices / SEO, CLS `0`, TBT `20 ms`, and Performance `85` with simulated 4G mobile LCP `4.3 s` (above the `2.5 s` target due to the hero visual element load/decode under mobile 4G throttling; `/events` and `/passes` pass). Next pass candidate: smaller inline hero backdrop or priority preloaded hero lockup/poster.
+- `/` scores `100` on Accessibility / Best Practices / SEO, CLS `0`, TBT `20 ms`, and Performance `85` with simulated 4G mobile LCP `4.3 s` (above the `2.5 s` target due to hero visual element load/decode under mobile 4G throttling; `/events` and `/passes` pass).
+
+## Prompt 5 Measurements (WebGL Engine, Hall of the Last Protocol & Bundle Isolation)
+- **Measured on:** 2026-11-26 (production build `next start`, Chromium ANGLE WebGL on Windows host)
+- **Hero Poster Capture:** `public/worlds/throne-poster.webp` (`960×540`, **`23,984` bytes**, budget `<= 256,000` bytes).
+- **Initial 3D Payload (`pnpm check:3d`):** `0 B` external `.glb`/texture downloads (`<= 3 MB` mobile / `<= 6 MB` desktop); Hall v1 geometry & ashlar sandstone normal map generated procedurally + official `/brand/s-monogram.jpg` texture.
+
+| Profile / Device | Quality Tier | Scene Draw Calls | Triangles | Geometries / Textures | FPS (Emulated Headless) | CLS | Uncompressed JS Transferred |
+|---|---|---|---|---|---|---|---|
+| Desktop Chrome (`1280×800`) | Lite | `0` (WebGL off) | `0` | `0 / 0` | N/A (2D Poster) | `0` | `1576.2 KiB` |
+| Desktop Chrome (`1280×800`) | Medium | `66` scene calls (`1` final EffectComposer blit) | `10,063` scene tris (`1` quad blit) | `34 / 23` (incl. composer RTs) | `240 FPS` (display cap) | `0` | `1619.1 KiB` |
+| Desktop Chrome (`1280×800`) | Cinematic | `66` scene calls (`1` final EffectComposer blit + SSR reflector) | `10,063` scene tris | `35 / 29` (incl. reflector/composer) | `240 FPS` (display cap) | `0` | `1619.1 KiB` |
+| Android Chrome Emulation (`Pixel 5`, `4x CPU`) | Medium | **`66`** (budget `<= 150`) | **`10,063`** (budget `<= 300k`) | `33 / 4` | `240 FPS` (headless rAF; no physical GPU throttle) | `0` | `1619.1 KiB` |
+| Desktop Chrome (`/login`, non-3D isolated route) | Isolated | `0` | `0` | `0 / 0` | N/A | `0` | **`799.3 KiB`** (`0` Three.js) |
+
+### Open Verification To-Do (Physical Hardware)
+- **Real mid-range Android Chrome device test (Snapdragon 6xx/7xx / Helio class on mobile 4G):** Headless desktop Chromium emulation (`Pixel 5` + `4x CPU` throttling) cannot replicate mobile tile-based GPU fill-rate under `MeshPhysicalMaterial` transmission and post-processing. Physical Android Chrome + Safari iOS frame-time testing remains an open hardware validation item before public launch.
+- **Dedicated 3D artist GLBs:** Procedural Hall v1 node names match `docs/3d-pipeline.md`; artist-sculpted `.glb` passes (`LOD0`/`LOD1`, baked AO, KTX2/Meshopt) remain on the asset backlog.

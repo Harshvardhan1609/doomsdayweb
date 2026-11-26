@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "edition": "SINVERSE DOOMSDAY — THE LAST PROTOCOL (24-25 Dec 2026)",
+  "budgets": {
+    "initialMobileMaxBytes": 3145728,
+    "initialDesktopMaxBytes": 6291456,
+    "posterMaxBytes": 256000,
+    "maxTextureDimMobile": 1024,
+    "maxTextureDimDesktop": 2048
+  },
+  "assets": [
+    {
+      "id": "hall-throne-poster-svg",
+      "file": "throne-poster.svg",
+      "kind": "poster",
+      "initialPayload": false,
+      "source": "Original procedural vector poster created by SIN School of AI",
+      "licence": "Owned Original IP (SIN Technologies)",
+      "author": "SINVERSE Architecture Team",
+      "textureDims": { "width": 960, "height": 540 },
+      "lod": "2D-fallback",
+      "approvalStatus": "approved",
+      "fallback": "inline-css-obsidian-gradient"
+    },
+    {
+      "id": "hall-throne-poster-webp",
+      "file": "throne-poster.webp",
+      "kind": "poster",
+      "initialPayload": false,
+      "isHeroPoster": true,
+      "source": "Captured directly from Three.js HallOfTheLastProtocol procedural scene",
+      "licence": "Owned Original IP (SIN Technologies)",
+      "author": "SINVERSE WebGL Engine (scripts/capture-poster.mjs)",
+      "textureDims": { "width": 960, "height": 540 },
+      "lod": "2D-lite-and-lcp",
+      "approvalStatus": "approved",
+      "fallback": "throne-poster.svg"
+    }
+  ]
+}
