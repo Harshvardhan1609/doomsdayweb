@@ -12,6 +12,7 @@ export function ScrollStoryboardController() {
   const containerRef = useRef<HTMLDivElement>(null);
   const fractureGlitchFiredRef = useRef(false);
   const setScrollProgress = useWorldStore((s) => s.setScrollProgress);
+  const setScrollVelocity = useWorldStore((s) => s.setScrollVelocity);
   const setPointerParallax = useWorldStore((s) => s.setPointerParallax);
 
   // Native GSAP ScrollTrigger master progress + desktop/mobile matchMedia + automatic cleanup
@@ -28,6 +29,7 @@ export function ScrollStoryboardController() {
         (ctx) => {
           const conditions = ctx.conditions;
           const root = document.getElementById('storyboard-root') ?? document.documentElement;
+          let decayHandle: number | null = null;
 
           ScrollTrigger.create({
             trigger: root,
@@ -41,6 +43,21 @@ export function ScrollStoryboardController() {
                 return;
               }
               setScrollProgress(self.progress);
+              if (!conditions?.reduced) {
+                const normVel = Math.max(-1, Math.min(1, self.getVelocity() / 2200));
+                setScrollVelocity(normVel);
+                if (decayHandle) window.cancelAnimationFrame(decayHandle);
+                const stepDecay = () => {
+                  const cur = useWorldStore.getState().scrollVelocity;
+                  if (Math.abs(cur) < 0.015) {
+                    setScrollVelocity(0);
+                    return;
+                  }
+                  setScrollVelocity(cur * 0.86);
+                  decayHandle = window.requestAnimationFrame(stepDecay);
+                };
+                decayHandle = window.requestAnimationFrame(stepDecay);
+              }
 
               if (!conditions?.reduced && self.progress >= 0.15 && self.progress <= 0.27) {
                 if (!fractureGlitchFiredRef.current) {
@@ -52,6 +69,33 @@ export function ScrollStoryboardController() {
               }
             },
           });
+
+          // Multi-layer GSAP scrubbed depth parallax across marked DOM layers (off in reduced-motion)
+          if (!conditions?.reduced) {
+            const parallaxEls = gsap.utils.toArray<HTMLElement>('[data-parallax-speed]');
+            for (const el of parallaxEls) {
+              const speed = Number.parseFloat(el.dataset.parallaxSpeed ?? '0') || 0;
+              const yOffset = Math.round(speed * (conditions?.desktop ? 46 : 22));
+              gsap.fromTo(
+                el,
+                { y: yOffset, force3D: true },
+                {
+                  y: -yOffset,
+                  ease: 'none',
+                  scrollTrigger: {
+                    trigger: el,
+                    start: 'top bottom',
+                    end: 'bottom top',
+                    scrub: true,
+                  },
+                },
+              );
+            }
+          }
+
+          return () => {
+            if (decayHandle) window.cancelAnimationFrame(decayHandle);
+          };
         },
       );
 

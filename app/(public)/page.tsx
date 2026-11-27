@@ -19,6 +19,8 @@ import {
 } from '@/lib/server/data/public';
 import { ButtonLink, GlassPanel, Logo, StatusPill, ZoneBadge } from '@/components/ui';
 import { ScrollStoryboardController } from '@/components/world/ScrollStoryboardController';
+import { ChapterHudRail } from '@/components/world/ChapterHudRail';
+import { HeroParallaxCard } from '@/components/public/HeroParallaxCard';
 import { PassCardArtwork } from '@/components/public/PassCardArtwork';
 import {
   CityMapTapestrySection,
@@ -45,6 +47,7 @@ export default async function HomePage() {
   return (
     <div id="storyboard-root" className="relative overflow-x-clip">
       <ScrollStoryboardController />
+      <ChapterHudRail />
       <StoryPanelsInitializer panels={storyPanels} />
 
       {/* Chapter 00 anchor */}
@@ -122,21 +125,15 @@ export default async function HomePage() {
             </nav>
           </div>
 
-          {/* 2D Poster Slot (immediate LCP + Lite mode key visual) */}
-          <div className="lg:col-span-5">
-            <GlassPanel ornate className="p-4">
+          {/* 2D Poster + Interactive 3D Parallax & Veo Video Portal Slot */}
+          <div className="lg:col-span-5" data-parallax-speed="-0.35">
+            <GlassPanel ornate className="p-3 sm:p-4">
               <figure className="space-y-3">
-                <div className="overflow-hidden rounded-[2px] border border-gold-500/30 bg-obsidian-950">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src="/worlds/throne-poster.webp"
-                    alt={t('hero.posterAlt')}
-                    width={960}
-                    height={540}
-                    fetchPriority="high"
-                    className="block aspect-video w-full object-cover"
-                  />
-                </div>
+                <HeroParallaxCard
+                  posterSrc="/worlds/throne-poster.webp"
+                  videoSrc="/worlds/throne-incursion-loop.mp4"
+                  posterAlt={t('hero.posterAlt')}
+                />
                 <figcaption className="flex items-center justify-between gap-2">
                   <span className="type-micro text-gold-400">{t('hero.posterCaption')}</span>
                   <span className="inline-flex items-center gap-1 font-mono text-[11px] text-emerald-400 uppercase">
@@ -156,7 +153,8 @@ export default async function HomePage() {
         aria-labelledby="fracture-heading"
         className="protocol-container border-t border-obsidian-600 py-16 md:py-24"
       >
-        <GlassPanel className="space-y-5 border-sin-red-500/35 bg-obsidian-900/85 p-6 md:p-8">
+        <div data-parallax-speed="0.35">
+          <GlassPanel className="space-y-5 border-sin-red-500/35 bg-obsidian-900/85 p-6 md:p-8">
           <StatusPill tone="danger">
             {isHi ? 'अध्याय 02 · नल इंजन विघटन' : 'CHAPTER 02 · THE FRACTURE'}
           </StatusPill>
@@ -178,7 +176,8 @@ export default async function HomePage() {
               {isHi ? 'सभी श्रेणियाँ देखें' : 'Browse all categories'}
             </ButtonLink>
           </div>
-        </GlassPanel>
+          </GlassPanel>
+        </div>
       </section>
 
       {/* Chapter 03 — Six Floating Districts & Fictional Story Map (28-48%) */}
@@ -187,7 +186,7 @@ export default async function HomePage() {
         aria-labelledby="worlds-heading"
         className="protocol-container border-t border-obsidian-600 py-16 md:py-24"
       >
-        <div className="mb-8 max-w-3xl space-y-2">
+        <div className="mb-8 max-w-3xl space-y-2" data-parallax-speed="0.25">
           <span className="type-micro text-emerald-400">
             {isHi ? 'अध्याय 03 · छह जिले' : 'CHAPTER 03 · WORLD MAP DISTRICTS'}
           </span>
@@ -210,7 +209,7 @@ export default async function HomePage() {
         aria-labelledby="zones-heading"
         className="protocol-container space-y-10 border-t border-obsidian-600 py-16 md:py-24"
       >
-        <div className="max-w-2xl space-y-3">
+        <div className="max-w-2xl space-y-3" data-parallax-speed="0.25">
           <span className="type-micro text-emerald-400">
             {isHi ? 'अध्याय 04 · छह प्रणालियाँ और मानचित्र' : 'CHAPTER 04 · ZONE SANCTUARIES & TAPESTRY'}
           </span>
@@ -220,7 +219,7 @@ export default async function HomePage() {
           <p className="type-body text-gold-400">{t('zones.sectionLead')}</p>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3" data-parallax-speed="-0.18">
           {ZONE_LIST.map((zone) => {
             const zoneName = getZoneDisplayName(zone, flags.franchise_names_enabled, locale);
             const discipline = locale === 'hi' ? zone.disciplineHi : zone.discipline;
@@ -302,7 +301,7 @@ export default async function HomePage() {
           </ButtonLink>
         </div>
 
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4" data-parallax-speed="-0.22">
           {passes.map((p) => (
             <div
               key={p.id}
@@ -342,7 +341,7 @@ export default async function HomePage() {
           </h2>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4" data-parallax-speed="0.2">
           <GlassPanel className="flex flex-col justify-between space-y-4">
             <div>
               <Building2 className="h-5 w-5 text-emerald-400" aria-hidden="true" />

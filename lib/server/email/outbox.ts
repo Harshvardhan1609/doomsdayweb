@@ -174,38 +174,49 @@ export async function queueTransactionalEmail(params: {
     }
   }
 
-  try {
-    const admin = createSupabaseAdminClient();
-    await admin.from('message_outbox').insert({
-      id: outboxId,
-      edition_id: EDITION_ID,
-      recipient_profile_id: params.recipientProfileId ?? null,
-      recipient_email: params.recipientEmail,
-      template_key: params.templateKey,
-      locale,
-      payload: {
-        ...payload,
-        subject: rendered.subject,
-      },
-      status,
-      attempts: status === 'queued' ? 0 : 1,
-      next_attempt_at:
-        status === 'failed'
-          ? new Date(Date.now() + 5 * 60_000).toISOString()
-          : new Date().toISOString(),
-    });
+  const isHarness =
+    process.env.E2E_TEST_HARNESS === '1' && process.env.NODE_ENV !== 'production';
 
-    if (providerMessageId) {
-      await admin.from('message_deliveries').insert({
-        outbox_id: outboxId,
-        provider: 'resend',
-        provider_message_id: providerMessageId,
-        delivery_status: 'queued',
-        raw_event: { source: 'resend_send' },
-      });
+  if (!isHarness) {
+    try {
+      const admin = createSupabaseAdminClient();
+      await Promise.race([
+        admin.from('message_outbox').insert({
+          id: outboxId,
+          edition_id: EDITION_ID,
+          recipient_profile_id: params.recipientProfileId ?? null,
+          recipient_email: params.recipientEmail,
+          template_key: params.templateKey,
+          locale,
+          payload: {
+            ...payload,
+            subject: rendered.subject,
+          },
+          status,
+          attempts: status === 'queued' ? 0 : 1,
+          next_attempt_at:
+            status === 'failed'
+              ? new Date(Date.now() + 5 * 60_000).toISOString()
+              : new Date().toISOString(),
+        }),
+        new Promise<void>((resolve) => setTimeout(resolve, 1000)),
+      ]);
+
+      if (providerMessageId) {
+        await Promise.race([
+          admin.from('message_deliveries').insert({
+            outbox_id: outboxId,
+            provider: 'resend',
+            provider_message_id: providerMessageId,
+            delivery_status: 'queued',
+            raw_event: { source: 'resend_send' },
+          }),
+          new Promise<void>((resolve) => setTimeout(resolve, 1000)),
+        ]);
+      }
+    } catch {
+      // Non-fatal in harness / unpushed DB environments
     }
-  } catch {
-    // Non-fatal in harness / unpushed DB environments
   }
 
   logServerEvent('info', 'outbox_queued', correlationId, {

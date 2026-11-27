@@ -13,6 +13,19 @@ async function setHarnessSession(
 }
 
 test.describe('Prompt 10 Check-in, Judging, /live Stage, Command Center & Welfare E2E', () => {
+  test.afterEach(async ({ request }) => {
+    await request.post('/api/e2e/session', {
+      data: {
+        id: 'dir-e2e-reset',
+        email: 'reset@sinverse.in',
+        fullName: 'Reset',
+        roles: [],
+        aal: 'aal1',
+        publicResultsEnabled: false,
+      },
+    });
+  });
+
   test('runs /check-in scanner, /judge + /admin/competition, /live + /results, and /admin governance with 0 serious axe violations', async ({
     page,
     context,

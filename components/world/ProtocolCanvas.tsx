@@ -2,7 +2,7 @@
 
 import { Component, Suspense, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { PerformanceMonitor, useProgress } from '@react-three/drei';
+import { Environment, Lightformer, PerformanceMonitor, useProgress } from '@react-three/drei';
 import { computeTierCaps } from '@/lib/world/quality';
 import { useWorldStore } from '@/lib/world/store';
 import { HallOfTheLastProtocol } from './HallOfTheLastProtocol';
@@ -160,6 +160,33 @@ export default function ProtocolCanvas({
           <AssetProgressBridge />
           <TelemetryAndProbe />
           <PerformanceMonitor onDecline={() => stepDownTier()} />
+          {/* Lightweight cathedral PMREM studio lightformers (zero external HDR downloads) */}
+          <Environment resolution={128} frames={1}>
+            <Lightformer
+              form="rect"
+              intensity={2.4}
+              color="#1FB85A"
+              position={[0, 7, -14]}
+              scale={[10, 6, 1]}
+              target={[0, 2, -13]}
+            />
+            <Lightformer
+              form="rect"
+              intensity={2.1}
+              color="#C7B484"
+              position={[7, 5, 4]}
+              scale={[6, 8, 1]}
+              target={[0, 2, -12]}
+            />
+            <Lightformer
+              form="ring"
+              intensity={1.5}
+              color="#A5D9B9"
+              position={[-6, 6, -4]}
+              scale={[5, 5, 1]}
+              target={[0, 3, -12]}
+            />
+          </Environment>
           <HallOfTheLastProtocol />
           <PostProcessingStack enabled={caps.postProcessing} />
         </Suspense>

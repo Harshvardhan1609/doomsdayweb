@@ -16,13 +16,15 @@ export async function middleware(request: NextRequest) {
   let user: { id: string } | null = null;
 
   // Test harness cookie convenience check in non-production test mode
+  const hasSupabaseCookie = request.cookies.getAll().some((c) => c.name.startsWith('sb-'));
+
   if (
     process.env.NODE_ENV !== 'production' &&
     process.env.E2E_TEST_HARNESS === '1' &&
     request.cookies.get('sinverse_e2e_session')?.value
   ) {
     user = { id: 'e2e-harness' };
-  } else {
+  } else if (hasSupabaseCookie) {
     const supabase = createServerClient(url, anonKey, {
       cookies: {
         getAll() {
@@ -40,8 +42,12 @@ export async function middleware(request: NextRequest) {
       },
     });
 
-    const { data } = await supabase.auth.getUser();
-    user = data.user ? { id: data.user.id } : null;
+    try {
+      const { data } = await supabase.auth.getUser();
+      user = data.user ? { id: data.user.id } : null;
+    } catch {
+      user = null;
+    }
   }
 
   const pathname = request.nextUrl.pathname;

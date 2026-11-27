@@ -60,6 +60,7 @@ export interface WorldStoreState {
   loadProgress: number | null;
   loadError: string | null;
   scrollProgress: number;
+  scrollVelocity: number;
   isTabVisible: boolean;
   isCanvasInView: boolean;
   activeChapter: ChapterId;
@@ -90,6 +91,7 @@ export interface WorldStoreState {
   setIntroSkipped: (skipped: boolean) => void;
   setLoadState: (progress: number | null, error?: string | null) => void;
   setScrollProgress: (p: number) => void;
+  setScrollVelocity: (v: number) => void;
   setVisibility: (partial: { isTabVisible?: boolean; isCanvasInView?: boolean }) => void;
   setMetrics: (metrics: WorldPerfMetrics) => void;
   setFocusedZoneId: (zoneId: ZoneId | null) => void;
@@ -146,6 +148,7 @@ export const useWorldStore = create<WorldStoreState>((set, get) => ({
   loadProgress: 0,
   loadError: null,
   scrollProgress: 0,
+  scrollVelocity: 0,
   isTabVisible: true,
   isCanvasInView: true,
   activeChapter: 'throne',
@@ -257,6 +260,13 @@ export const useWorldStore = create<WorldStoreState>((set, get) => ({
       set({ scrollProgress, activeChapter: nextChapter });
     } else {
       set({ scrollProgress });
+    }
+  },
+
+  setScrollVelocity: (scrollVelocity) => {
+    const clamped = Math.max(-1, Math.min(1, scrollVelocity));
+    if (Math.abs(get().scrollVelocity - clamped) > 0.004 || (clamped === 0 && get().scrollVelocity !== 0)) {
+      set({ scrollVelocity: clamped });
     }
   },
 

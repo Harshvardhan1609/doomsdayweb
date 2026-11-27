@@ -29,7 +29,20 @@ export interface PublishedSponsorItem {
 
 const globalWithFlagOverride = globalThis as typeof globalThis & {
   __sinverseFlagOverrides?: Partial<FeatureFlags>;
+  __sinverseFlagsCache?: { flags: FeatureFlags; expiresAt: number };
 };
+
+async function withFastTimeout<T>(promise: PromiseLike<T>, timeoutMs = 1500): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('supabase_ssr_timeout')), timeoutMs);
+  });
+  try {
+    return await Promise.race([promise, timeoutPromise]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
 
 export function setHarnessFeatureFlagOverrides(overrides: Partial<FeatureFlags> | null): void {
   globalWithFlagOverride.__sinverseFlagOverrides = overrides ?? undefined;
@@ -42,18 +55,34 @@ export async function getActiveFeatureFlags(): Promise<FeatureFlags> {
       ? { ...base, ...globalWithFlagOverride.__sinverseFlagOverrides }
       : base;
 
+  if (process.env.E2E_TEST_HARNESS === '1' && process.env.NODE_ENV !== 'production') {
+    return applyOverrides(envFlags);
+  }
+
+  const cached = globalWithFlagOverride.__sinverseFlagsCache;
+  if (cached && cached.expiresAt > Date.now()) {
+    return applyOverrides(cached.flags);
+  }
+
   try {
     const admin = createSupabaseAdminClient();
-    const { data, error } = await admin.from('feature_flags').select('key, enabled');
-    if (error || !data || data.length === 0) return applyOverrides(envFlags);
+    const { data, error } = await withFastTimeout(
+      admin.from('feature_flags').select('key, enabled'),
+    );
+    if (error || !data || data.length === 0) {
+      globalWithFlagOverride.__sinverseFlagsCache = { flags: envFlags, expiresAt: Date.now() + 10_000 };
+      return applyOverrides(envFlags);
+    }
     const merged: FeatureFlags = { ...DEFAULT_FEATURE_FLAGS };
     for (const row of data) {
       if (row.key in merged) {
         merged[row.key as keyof FeatureFlags] = Boolean(row.enabled);
       }
     }
+    globalWithFlagOverride.__sinverseFlagsCache = { flags: merged, expiresAt: Date.now() + 15_000 };
     return applyOverrides(merged);
   } catch {
+    globalWithFlagOverride.__sinverseFlagsCache = { flags: envFlags, expiresAt: Date.now() + 10_000 };
     return applyOverrides(envFlags);
   }
 }
@@ -65,13 +94,15 @@ export async function getAllEventsData(): Promise<SeedEventRecord[]> {
   }
   try {
     const admin = createSupabaseAdminClient();
-    const [{ data: dbEvents, error }, { data: buckets }] = await Promise.all([
-      admin.from('events').select('*').order('id', { ascending: true }),
-      admin
-        .from('capacity_buckets')
-        .select('event_id, committed_count, total_capacity')
-        .eq('bucket_type', 'competition'),
-    ]);
+    const [{ data: dbEvents, error }, { data: buckets }] = await withFastTimeout(
+      Promise.all([
+        admin.from('events').select('*').order('id', { ascending: true }),
+        admin
+          .from('capacity_buckets')
+          .select('event_id, committed_count, total_capacity')
+          .eq('bucket_type', 'competition'),
+      ]),
+    );
 
     if (error || !dbEvents || dbEvents.length === 0) {
       return harnessEvents;
@@ -135,11 +166,13 @@ export async function getPassOffersData(): Promise<PublicPassOffer[]> {
   if (!(process.env.E2E_TEST_HARNESS === '1' && process.env.NODE_ENV !== 'production')) {
     try {
     const admin = createSupabaseAdminClient();
-    const { data, error } = await admin
-      .from('pass_price_versions')
-      .select('pass_type_id, version, public_price_paise, institution_price_paise, institution_min_members, status')
-      .eq('edition_id', EDITION_ID)
-      .order('version', { ascending: false });
+    const { data, error } = await withFastTimeout(
+      admin
+        .from('pass_price_versions')
+        .select('pass_type_id, version, public_price_paise, institution_price_paise, institution_min_members, status')
+        .eq('edition_id', EDITION_ID)
+        .order('version', { ascending: false }),
+    );
 
     if (!error && data && data.length > 0) {
       return PASS_LIST.map((pass) => {
@@ -179,15 +212,17 @@ export async function getPassOffersData(): Promise<PublicPassOffer[]> {
 
 export async function getPublishedSponsorsData(): Promise<PublishedSponsorItem[]> {
   const harnessWall = getPublicPublishedSponsorWall();
-  if (harnessWall.length > 0) {
+  if (harnessWall.length > 0 || (process.env.E2E_TEST_HARNESS === '1' && process.env.NODE_ENV !== 'production')) {
     return harnessWall;
   }
   try {
     const admin = createSupabaseAdminClient();
-    const { data, error } = await admin
-      .from('public_sponsors_view')
-      .select('id, display_name, tier, approved_zone_id, website_url, alt_text, hero_placement_agreed, light_logo_url, dark_logo_url')
-      .order('display_order', { ascending: true });
+    const { data, error } = await withFastTimeout(
+      admin
+        .from('public_sponsors_view')
+        .select('id, display_name, tier, approved_zone_id, website_url, alt_text, hero_placement_agreed, light_logo_url, dark_logo_url')
+        .order('display_order', { ascending: true }),
+    );
     if (error || !data) return [];
     return data.map((s) => ({
       id: s.id,
@@ -248,11 +283,13 @@ export async function getStoryPanelsData(): Promise<PublicStoryPanel[]> {
   }
   try {
     const admin = createSupabaseAdminClient();
-    const { data, error } = await admin
-      .from('story_panels')
-      .select('zone_id, panel_title, panel_title_hi, city_landmark, city_landmark_hi, restoration_status, sort_order')
-      .eq('edition_id', EDITION_ID)
-      .order('sort_order', { ascending: true });
+    const { data, error } = await withFastTimeout(
+      admin
+        .from('story_panels')
+        .select('zone_id, panel_title, panel_title_hi, city_landmark, city_landmark_hi, restoration_status, sort_order')
+        .eq('edition_id', EDITION_ID)
+        .order('sort_order', { ascending: true }),
+    );
     if (error || !data || data.length === 0) return DEFAULT_STORY_PANELS;
     return data.map((row) => ({
       zoneId: row.zone_id as ZoneId,

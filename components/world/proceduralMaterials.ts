@@ -184,3 +184,351 @@ export function createDustPointsMaterial(): THREE.ShaderMaterial {
     `,
   });
 }
+
+/**
+ * Veined obsidian marble albedo + roughness + normal map triplet for the Throne dais & plinth.
+ */
+export function createObsidianMarbleTextures(): {
+  map: THREE.CanvasTexture;
+  roughnessMap: THREE.CanvasTexture;
+  normalMap: THREE.CanvasTexture;
+  dispose: () => void;
+} {
+  const size = 512;
+  const albedoCanvas = document.createElement('canvas');
+  const roughCanvas = document.createElement('canvas');
+  const normCanvas = document.createElement('canvas');
+  albedoCanvas.width = roughCanvas.width = normCanvas.width = size;
+  albedoCanvas.height = roughCanvas.height = normCanvas.height = size;
+
+  const aCtx = albedoCanvas.getContext('2d');
+  const rCtx = roughCanvas.getContext('2d');
+  const nCtx = normCanvas.getContext('2d');
+
+  if (aCtx && rCtx && nCtx) {
+    aCtx.fillStyle = '#040a08';
+    aCtx.fillRect(0, 0, size, size);
+
+    rCtx.fillStyle = 'rgb(42, 42, 42)'; // glossy polished dark stone base
+    rCtx.fillRect(0, 0, size, size);
+
+    nCtx.fillStyle = 'rgb(128, 128, 255)';
+    nCtx.fillRect(0, 0, size, size);
+
+    let s = 4199;
+    const rand = () => {
+      s = (s * 16807) % 2147483647;
+      return (s - 1) / 2147483646;
+    };
+
+    // Soft smoky emerald & charcoal mineral clouding
+    for (let i = 0; i < 42; i++) {
+      const cx = rand() * size;
+      const cy = rand() * size;
+      const rad = 28 + rand() * 85;
+      const grad = aCtx.createRadialGradient(cx, cy, 4, cx, cy, rad);
+      grad.addColorStop(0, i % 3 === 0 ? 'rgba(14, 92, 56, 0.14)' : 'rgba(18, 28, 24, 0.24)');
+      grad.addColorStop(1, 'rgba(4, 10, 8, 0)');
+      aCtx.fillStyle = grad;
+      aCtx.fillRect(0, 0, size, size);
+    }
+
+    // Pyrite gold + quartz emerald mineral veins across albedo, roughness & normal
+    for (let v = 0; v < 24; v++) {
+      const isGold = v % 3 === 0;
+      let vx = rand() * size;
+      let vy = rand() * size;
+      aCtx.beginPath();
+      rCtx.beginPath();
+      nCtx.beginPath();
+      aCtx.moveTo(vx, vy);
+      rCtx.moveTo(vx, vy);
+      nCtx.moveTo(vx, vy);
+
+      for (let step = 0; step < 18; step++) {
+        vx += (rand() - 0.35) * 44;
+        vy += (rand() - 0.5) * 38;
+        aCtx.lineTo(vx, vy);
+        rCtx.lineTo(vx, vy);
+        nCtx.lineTo(vx, vy);
+      }
+
+      aCtx.strokeStyle = isGold ? 'rgba(199, 180, 132, 0.34)' : 'rgba(31, 184, 90, 0.2)';
+      aCtx.lineWidth = isGold ? 1.15 : 1.8;
+      aCtx.stroke();
+
+      rCtx.strokeStyle = 'rgb(95, 95, 95)';
+      rCtx.lineWidth = 1.6;
+      rCtx.stroke();
+
+      nCtx.strokeStyle = 'rgb(112, 144, 245)';
+      nCtx.lineWidth = 2;
+      nCtx.stroke();
+    }
+  }
+
+  const map = new THREE.CanvasTexture(albedoCanvas);
+  const roughnessMap = new THREE.CanvasTexture(roughCanvas);
+  const normalMap = new THREE.CanvasTexture(normCanvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  for (const t of [map, roughnessMap, normalMap]) {
+    t.wrapS = THREE.RepeatWrapping;
+    t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(2, 2);
+    t.needsUpdate = true;
+  }
+
+  return {
+    map,
+    roughnessMap,
+    normalMap,
+    dispose: () => {
+      map.dispose();
+      roughnessMap.dispose();
+      normalMap.dispose();
+    },
+  };
+}
+
+/**
+ * Brushed champagne-bronze roughness + micro-bump maps for realistic metallic bevel speculars.
+ */
+export function createBrushedBrassTextures(): {
+  roughnessMap: THREE.CanvasTexture;
+  bumpMap: THREE.CanvasTexture;
+  dispose: () => void;
+} {
+  const size = 256;
+  const rCanvas = document.createElement('canvas');
+  const bCanvas = document.createElement('canvas');
+  rCanvas.width = bCanvas.width = size;
+  rCanvas.height = bCanvas.height = size;
+  const rCtx = rCanvas.getContext('2d');
+  const bCtx = bCanvas.getContext('2d');
+
+  if (rCtx && bCtx) {
+    rCtx.fillStyle = 'rgb(64, 64, 64)';
+    rCtx.fillRect(0, 0, size, size);
+    bCtx.fillStyle = 'rgb(128, 128, 128)';
+    bCtx.fillRect(0, 0, size, size);
+
+    let s = 7331;
+    const rand = () => {
+      s = (s * 16807) % 2147483647;
+      return (s - 1) / 2147483646;
+    };
+
+    for (let i = 0; i < 650; i++) {
+      const y = rand() * size;
+      const shadeR = Math.round(44 + rand() * 52);
+      const shadeB = Math.round(112 + rand() * 32);
+      rCtx.fillStyle = `rgb(${shadeR},${shadeR},${shadeR})`;
+      rCtx.fillRect(0, y, size, 1);
+      bCtx.fillStyle = `rgb(${shadeB},${shadeB},${shadeB})`;
+      bCtx.fillRect(0, y, size, 1);
+    }
+  }
+
+  const roughnessMap = new THREE.CanvasTexture(rCanvas);
+  const bumpMap = new THREE.CanvasTexture(bCanvas);
+  for (const t of [roughnessMap, bumpMap]) {
+    t.wrapS = THREE.RepeatWrapping;
+    t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(3, 3);
+    t.needsUpdate = true;
+  }
+
+  return {
+    roughnessMap,
+    bumpMap,
+    dispose: () => {
+      roughnessMap.dispose();
+      bumpMap.dispose();
+    },
+  };
+}
+
+/**
+ * Hexagonal emerald crystal filigree texture (inspired by holographic facet mosaics, in brand emerald/gold).
+ */
+export function createHexEmeraldTexture(): THREE.CanvasTexture {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+
+  if (ctx) {
+    const grad = ctx.createLinearGradient(0, 0, 0, size);
+    grad.addColorStop(0, '#072a1c');
+    grad.addColorStop(0.5, '#0e7a45');
+    grad.addColorStop(1, '#04140d');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+
+    const r = 22;
+    const dx = r * 1.5;
+    const dy = r * Math.sqrt(3);
+
+    let s = 5150;
+    const rand = () => {
+      s = (s * 16807) % 2147483647;
+      return (s - 1) / 2147483646;
+    };
+
+    for (let col = -1; col < size / dx + 2; col++) {
+      for (let row = -1; row < size / dy + 2; row++) {
+        const cx = col * dx;
+        const cy = row * dy + (col % 2 === 0 ? 0 : dy / 2);
+        const lum = rand();
+        ctx.beginPath();
+        for (let a = 0; a < 6; a++) {
+          const ang = (Math.PI / 3) * a;
+          const px = cx + (r - 1.4) * Math.cos(ang);
+          const py = cy + (r - 1.4) * Math.sin(ang);
+          if (a === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fillStyle =
+          lum > 0.72
+            ? 'rgba(31, 184, 90, 0.42)'
+            : lum > 0.35
+              ? 'rgba(14, 122, 69, 0.28)'
+              : 'rgba(199, 180, 132, 0.14)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(199, 180, 132, 0.28)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * Animated Voronoi-like stepwell caustic shader plane subtly illuminating the obsidian floor.
+ */
+export function createStepwellCausticsMaterial(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: {
+      uTime: { value: 0 },
+      uVelocity: { value: 0 },
+      uGlitch: { value: 0 },
+      uColorA: { value: new THREE.Color('#1FB85A') },
+      uColorB: { value: new THREE.Color('#C7B484') },
+      uRed: { value: new THREE.Color('#C8102E') },
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform float uVelocity;
+      uniform float uGlitch;
+      uniform vec3 uColorA;
+      uniform vec3 uColorB;
+      uniform vec3 uRed;
+      varying vec2 vUv;
+
+      float causticPattern(vec2 p, float t) {
+        vec2 uv = p * 8.0;
+        float v = 0.0;
+        for (int i = 0; i < 3; i++) {
+          float fi = float(i) + 1.0;
+          uv += vec2(sin(uv.y * 1.4 + t * 0.65 * fi), cos(uv.x * 1.3 - t * 0.52 * fi)) * 0.42;
+          v += abs(sin(uv.x + sin(uv.y + t * 0.4))) * 0.35;
+        }
+        return pow(1.0 - clamp(v, 0.0, 1.0), 3.0);
+      }
+
+      void main() {
+        vec2 centered = vUv - vec2(0.5);
+        float dist = length(centered) * 2.0;
+        float ringMask = smoothstep(1.0, 0.32, dist) * smoothstep(0.14, 0.34, dist);
+        float c = causticPattern(centered, uTime * (1.0 + uVelocity * 1.4));
+        vec3 col = mix(uColorA, uColorB, c * 0.55);
+        col = mix(col, uRed, uGlitch * 0.75);
+        gl_FragColor = vec4(col, c * ringMask * (0.32 + uVelocity * 0.25));
+      }
+    `,
+  });
+}
+
+/**
+ * Swirling Particle Protocol Torus / Orbital Sculpture ShaderMaterial (morphs & energizes on scroll).
+ */
+export function createParticleTorusMaterial(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: {
+      uTime: { value: 0 },
+      uPixelRatio: { value: 1 },
+      uVelocity: { value: 0 },
+      uConverge: { value: 0 },
+      uGlitch: { value: 0 },
+    },
+    vertexShader: /* glsl */ `
+      attribute float aSeed;
+      attribute float aPhase;
+      uniform float uTime;
+      uniform float uPixelRatio;
+      uniform float uVelocity;
+      uniform float uConverge;
+      varying float vMix;
+      varying float vAlpha;
+
+      void main() {
+        vec3 pos = position;
+        float spin = uTime * (0.42 + uVelocity * 1.8) + aPhase * 0.35;
+        float cs = cos(spin * 0.3);
+        float sn = sin(spin * 0.3);
+        pos.xz = mat2(cs, -sn, sn, cs) * pos.xz;
+
+        // Harmonic radial curl displacement
+        float wave = sin(uTime * 1.4 + aSeed * 12.56);
+        pos += normalize(pos + vec3(0.001)) * wave * (0.09 + uVelocity * 0.22);
+
+        // Finale convergence pulls swarm gracefully into the Sovereign Crest center
+        pos = mix(pos, pos * 0.28 + vec3(0.0, 0.9, 0.2), uConverge * 0.8);
+
+        vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+        gl_PointSize = clamp((2.6 + aSeed * 3.4) * uPixelRatio * (11.5 / max(-mvPosition.z, 1.0)), 1.5, 11.0);
+        vMix = fract(aSeed * 2.13);
+        vAlpha = 0.45 + 0.45 * sin(uTime * 1.9 + aPhase);
+        gl_Position = projectionMatrix * mvPosition;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uGlitch;
+      varying float vMix;
+      varying float vAlpha;
+      void main() {
+        float d = length(gl_PointCoord - vec2(0.5));
+        if (d > 0.5) discard;
+        float core = smoothstep(0.5, 0.04, d);
+        vec3 emerald = vec3(0.12, 0.78, 0.42);
+        vec3 gold = vec3(0.86, 0.76, 0.52);
+        vec3 red = vec3(0.85, 0.08, 0.2);
+        vec3 col = mix(emerald, gold, smoothstep(0.35, 0.75, vMix));
+        col = mix(col, red, uGlitch * 0.85);
+        gl_FragColor = vec4(col, core * vAlpha * 0.85);
+      }
+    `,
+  });
+}

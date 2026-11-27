@@ -11,9 +11,12 @@ import {
   createGodRayMaterial,
   createLancetArchShape,
   createSandstoneNormalTexture,
+  createStepwellCausticsMaterial,
 } from './proceduralMaterials';
 import { HallChapters3D } from './HallChapters3D';
 import { CityMapTapestry3D } from './CityMapTapestry3D';
+import { RealisticThrone3D } from './RealisticThrone3D';
+import { IncursionBackdrop3D } from './IncursionBackdrop3D';
 import { PORTAL_ARC_POSITIONS } from './ZonePortalRoom3D';
 
 export function HallOfTheLastProtocol() {
@@ -21,13 +24,13 @@ export function HallOfTheLastProtocol() {
   const isMobile = useWorldStore((s) => s.isMobile);
   const caps = useMemo(() => computeTierCaps(resolvedTier, isMobile), [resolvedTier, isMobile]);
 
-  const emblemGroupRef = useRef<THREE.Group>(null);
   const columnsRef = useRef<THREE.InstancedMesh>(null);
   const jaaliRef = useRef<THREE.InstancedMesh>(null);
   const shaderRefs = useRef<{
     godRayMat: THREE.ShaderMaterial | null;
     dustMat: THREE.ShaderMaterial | null;
-  }>({ godRayMat: null, dustMat: null });
+    causticsMat: THREE.ShaderMaterial | null;
+  }>({ godRayMat: null, dustMat: null, causticsMat: null });
 
   const [emblemTexture, setEmblemTexture] = useState<THREE.Texture | null>(null);
 
@@ -93,12 +96,6 @@ export function HallOfTheLastProtocol() {
       normalScale: new THREE.Vector2(0.55, 0.55),
     });
 
-    const obsidianDaisMaterial = new THREE.MeshStandardMaterial({
-      color: new THREE.Color('#030806'),
-      roughness: 0.18,
-      metalness: 0.45,
-    });
-
     const lancetShape = createLancetArchShape(2.1, 7.6);
     const lancetGeometry = new THREE.ShapeGeometry(lancetShape, 18);
 
@@ -117,19 +114,20 @@ export function HallOfTheLastProtocol() {
     const jaaliGeo = new THREE.BoxGeometry(0.18, 4.4, 1.8);
     const godRayMat = createGodRayMaterial();
     const dustMat = createDustPointsMaterial();
+    const causticsMat = createStepwellCausticsMaterial();
 
     return {
       sandstoneNormal,
       emeraldGlass,
       steelMaterial,
       sandstoneMaterial,
-      obsidianDaisMaterial,
       lancetGeometry,
       lancetFrameGeo,
       columnGeo,
       jaaliGeo,
       godRayMat,
       dustMat,
+      causticsMat,
     };
   }, []);
 
@@ -168,13 +166,13 @@ export function HallOfTheLastProtocol() {
       resources.emeraldGlass.dispose();
       resources.steelMaterial.dispose();
       resources.sandstoneMaterial.dispose();
-      resources.obsidianDaisMaterial.dispose();
       resources.lancetGeometry.dispose();
       resources.lancetFrameGeo.dispose();
       resources.columnGeo.dispose();
       resources.jaaliGeo.dispose();
       resources.godRayMat.dispose();
       resources.dustMat.dispose();
+      resources.causticsMat.dispose();
     };
   }, [resources]);
 
@@ -189,9 +187,11 @@ export function HallOfTheLastProtocol() {
     const refs = shaderRefs.current;
     refs.godRayMat = resources.godRayMat;
     refs.dustMat = resources.dustMat;
+    refs.causticsMat = resources.causticsMat;
     return () => {
       refs.godRayMat = null;
       refs.dustMat = null;
+      refs.causticsMat = null;
     };
   }, [resources]);
 
@@ -264,6 +264,8 @@ export function HallOfTheLastProtocol() {
 
   const targetCamPosRef = useRef(new THREE.Vector3());
   const lookTargetRef = useRef(new THREE.Vector3(0, 3.2, -12.5));
+  const dampedProgressRef = useRef(0);
+  const smoothedLookRef = useRef(new THREE.Vector3(0, 3.2, -12.5));
 
   useFrame((state, delta) => {
     const targetCamPos = targetCamPosRef.current;
@@ -271,8 +273,9 @@ export function HallOfTheLastProtocol() {
     const store = useWorldStore.getState();
     const elapsed = state.clock.elapsedTime;
     const glitchVal = store.glitchActive ? 1.0 : 0.0;
+    const velAbs = Math.abs(store.scrollVelocity);
 
-    const { godRayMat, dustMat } = shaderRefs.current;
+    const { godRayMat, dustMat, causticsMat } = shaderRefs.current;
     if (godRayMat) {
       if (godRayMat.uniforms.uTime) godRayMat.uniforms.uTime.value = elapsed;
       if (godRayMat.uniforms.uGlitch) godRayMat.uniforms.uGlitch.value = glitchVal;
@@ -284,11 +287,10 @@ export function HallOfTheLastProtocol() {
       }
       if (dustMat.uniforms.uGlitch) dustMat.uniforms.uGlitch.value = glitchVal;
     }
-
-    // Gentle hover on the floating S emblem above the empty throne
-    if (emblemGroupRef.current) {
-      emblemGroupRef.current.position.y = 4.9 + Math.sin(elapsed * 1.1) * 0.14;
-      emblemGroupRef.current.rotation.y = Math.sin(elapsed * 0.45) * 0.09;
+    if (causticsMat) {
+      if (causticsMat.uniforms.uTime) causticsMat.uniforms.uTime.value = elapsed;
+      if (causticsMat.uniforms.uVelocity) causticsMat.uniforms.uVelocity.value = velAbs;
+      if (causticsMat.uniforms.uGlitch) causticsMat.uniforms.uGlitch.value = glitchVal;
     }
 
     // Never move camera while user is typing in a form field
@@ -297,6 +299,12 @@ export function HallOfTheLastProtocol() {
 
     if (!isTypingInForm) {
       const p = THREE.MathUtils.clamp(store.scrollProgress, 0, 1);
+      dampedProgressRef.current = THREE.MathUtils.lerp(
+        dampedProgressRef.current,
+        p,
+        1 - Math.exp(-delta * 8.5),
+      );
+      const dp = dampedProgressRef.current;
 
       if (store.portalTravelTarget && PORTAL_ARC_POSITIONS[store.portalTravelTarget]) {
         const portalPos = PORTAL_ARC_POSITIONS[store.portalTravelTarget];
@@ -304,27 +312,57 @@ export function HallOfTheLastProtocol() {
         lookTarget.set(portalPos[0], portalPos[1], portalPos[2]);
       } else {
         cameraCurve.getPointAt(p, targetCamPos);
+        cameraCurve.getPointAt(dp, state.camera.position.length() > 0 ? targetCamPosRef.current : targetCamPos);
+        // Sample damped progress for silky Active-Theory weighted motion while exposing exact target pose
+        const smoothCam = cameraCurve.getPointAt(dp, new THREE.Vector3());
         lookCurve.getPointAt(p, lookTarget);
+        const smoothLook = lookCurve.getPointAt(dp, new THREE.Vector3());
 
         // Gentle initial architectural drift only at top of page when intro wasn't skipped
-        if (p < 0.02 && !store.introSkipped) {
-          targetCamPos.z += Math.max(0, 1 - elapsed * 0.35) * 1.4;
+        if (dp < 0.02 && !store.introSkipped) {
+          smoothCam.z += Math.max(0, 1 - elapsed * 0.35) * 1.4;
         }
-        // Subtle cursor parallax in Worlds chapter on desktop
-        if (!store.isMobile && store.activeChapter === 'worlds') {
-          targetCamPos.x += store.pointerParallax.x * 0.65;
-          targetCamPos.y += store.pointerParallax.y * 0.25;
+        // Subtle desktop mouse parallax (x/y) across all chapters for deep 3D parallax feel
+        if (!store.isMobile) {
+          const parallaxScale = store.activeChapter === 'worlds' ? 0.95 : 0.58;
+          smoothCam.x += store.pointerParallax.x * parallaxScale;
+          smoothCam.y += store.pointerParallax.y * (parallaxScale * 0.48);
+        }
+
+        const damp = 1 - Math.exp(-delta * 7.5);
+        const camPos = state.camera.position;
+        camPos.set(
+          THREE.MathUtils.lerp(camPos.x, smoothCam.x, damp),
+          THREE.MathUtils.lerp(camPos.y, smoothCam.y, damp),
+          THREE.MathUtils.lerp(camPos.z, smoothCam.z, damp),
+        );
+        smoothedLookRef.current.lerp(smoothLook, damp);
+        state.camera.lookAt(smoothedLookRef.current);
+
+        // Subtle cinematic camera bank & velocity FOV breathing (42 -> 45.5 deg)
+        const bankAngle =
+          (!store.isMobile ? -store.pointerParallax.x * 0.014 : 0) +
+          store.scrollVelocity * 0.025;
+        state.camera.rotateZ(bankAngle);
+        if ('fov' in state.camera && typeof state.camera.fov === 'number') {
+          const desiredFov = 42 + velAbs * 3.5;
+          if (Math.abs(state.camera.fov - desiredFov) > 0.05) {
+            state.camera.fov = THREE.MathUtils.lerp(state.camera.fov, desiredFov, damp);
+            state.camera.updateProjectionMatrix();
+          }
         }
       }
 
-      const damp = 1 - Math.exp(-delta * 6.5);
-      const camPos = state.camera.position;
-      camPos.set(
-        THREE.MathUtils.lerp(camPos.x, targetCamPos.x, damp),
-        THREE.MathUtils.lerp(camPos.y, targetCamPos.y, damp),
-        THREE.MathUtils.lerp(camPos.z, targetCamPos.z, damp),
-      );
-      state.camera.lookAt(lookTarget);
+      if (store.portalTravelTarget && PORTAL_ARC_POSITIONS[store.portalTravelTarget]) {
+        const damp = 1 - Math.exp(-delta * 6.5);
+        const camPos = state.camera.position;
+        camPos.set(
+          THREE.MathUtils.lerp(camPos.x, targetCamPos.x, damp),
+          THREE.MathUtils.lerp(camPos.y, targetCamPos.y, damp),
+          THREE.MathUtils.lerp(camPos.z, targetCamPos.z, damp),
+        );
+        state.camera.lookAt(lookTarget);
+      }
 
       if (typeof window !== 'undefined') {
         (window as unknown as { __SINVERSE_CAMERA_POSE__?: unknown }).__SINVERSE_CAMERA_POSE__ = {
@@ -479,55 +517,25 @@ export function HallOfTheLastProtocol() {
         </group>
       )}
 
-      {/* Stepped Throne Dais + Empty Original Throne (NEVER an occupant, mask, cloak, or armour) */}
-      <group name="Throne_Pedestal" position={[0, 0, -13.2]}>
-        <mesh position={[0, 0.25, 0]} material={resources.obsidianDaisMaterial} receiveShadow={caps.shadows}>
-          <cylinderGeometry args={[3.6, 4.1, 0.5, 8]} />
-        </mesh>
-        <mesh position={[0, 0.65, -0.25]} material={resources.obsidianDaisMaterial} receiveShadow={caps.shadows}>
-          <cylinderGeometry args={[2.5, 2.9, 0.4, 8]} />
-        </mesh>
-        <mesh position={[0, 0.9, -0.45]} material={resources.steelMaterial}>
-          <torusGeometry args={[2.1, 0.04, 8, 8]} />
-        </mesh>
+      {/* Animated Stepwell Caustic Shimmer Pool around Dais */}
+      <mesh
+        name="Stepwell_Caustics_Pool"
+        rotation={[-Math.PI / 2, 0, 0]}
+        position={[0, 0.035, -13.0]}
+        material={resources.causticsMat}
+      >
+        <planeGeometry args={[14.5, 14.5]} />
+      </mesh>
 
-        {/* Empty Throne Architecture */}
-        <group name="Throne_Backrest_Empty" position={[0, 0.9, -0.65]}>
-          {/* Seat plinth & armrests (strictly vacant) */}
-          <mesh position={[0, 0.32, 0.3]} material={resources.obsidianDaisMaterial}>
-            <boxGeometry args={[1.45, 0.55, 1.05]} />
-          </mesh>
-          <mesh position={[-0.78, 0.65, 0.3]} material={resources.steelMaterial}>
-            <boxGeometry args={[0.16, 0.45, 1.05]} />
-          </mesh>
-          <mesh position={[0.78, 0.65, 0.3]} material={resources.steelMaterial}>
-            <boxGeometry args={[0.16, 0.45, 1.05]} />
-          </mesh>
-          {/* Pointed Lancet Backrest Frame + Emerald Core */}
-          <mesh position={[0, 1.55, -0.24]} material={resources.sandstoneMaterial}>
-            <boxGeometry args={[1.5, 2.6, 0.24]} />
-          </mesh>
-          <mesh position={[0, 1.7, -0.1]} material={resources.emeraldGlass}>
-            <boxGeometry args={[0.82, 2.1, 0.06]} />
-          </mesh>
-          <mesh position={[0, 3.05, -0.16]} rotation={[0, 0, Math.PI / 4]} material={resources.steelMaterial}>
-            <boxGeometry args={[0.92, 0.92, 0.14]} />
-          </mesh>
-        </group>
-      </group>
+      {/* Photorealistic AI Reality-Incursion Cathedral & Shattered Citadel Plates + Veo VideoTexture Loop */}
+      <IncursionBackdrop3D videoClipUrl="/worlds/throne-incursion-loop.mp4" />
 
-      {/* Floating Official Brand S Emblem Above the Empty Throne */}
-      <group ref={emblemGroupRef} name="Emblem_Sinverse_S" position={[0, 4.9, -12.6]}>
-        <mesh material={resources.steelMaterial}>
-          <torusGeometry args={[1.08, 0.045, 12, 36]} />
-        </mesh>
-        {emblemTexture && (
-          <mesh position={[0, 0, 0.02]}>
-            <circleGeometry args={[0.98, 36]} />
-            <meshBasicMaterial map={emblemTexture} toneMapped={false} side={THREE.DoubleSide} />
-          </mesh>
-        )}
-      </group>
+      {/* Stepped PBR Sovereign Sanctuary Throne + Astrolabe Halo + Swirling Particle Torus */}
+      <RealisticThrone3D
+        caps={caps}
+        sandstoneMaterial={resources.sandstoneMaterial}
+        emblemTexture={emblemTexture}
+      />
 
       {/* Drifting Particle Motes (tier-capped 500 / 1500 / 3000) */}
       {caps.dustCount > 0 && (

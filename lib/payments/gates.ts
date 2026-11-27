@@ -60,21 +60,25 @@ export async function getPaidLaunchGateState(): Promise<PaidLaunchGateEvaluation
     return globalWithGateOverride.__sinversePaidGateOverride;
   }
 
+  const isHarness =
+    process.env.E2E_TEST_HARNESS === '1' && process.env.NODE_ENV !== 'production';
+
   let paidSalesFlagEnabled = getFeatureFlags().paid_sales_enabled;
   const blockedReasons: string[] = [];
 
-  try {
-    const admin = createSupabaseAdminClient();
-    const { data: flagRow } = await admin
-      .from('feature_flags')
-      .select('enabled')
-      .eq('key', 'paid_sales_enabled')
-      .maybeSingle();
-    if (flagRow && typeof flagRow.enabled === 'boolean') {
-      paidSalesFlagEnabled = flagRow.enabled;
+  if (!isHarness) {
+    try {
+      const admin = createSupabaseAdminClient();
+      const { data: flagRow } = await Promise.race([
+        admin.from('feature_flags').select('enabled').eq('key', 'paid_sales_enabled').maybeSingle(),
+        new Promise<{ data: null }>((resolve) => setTimeout(() => resolve({ data: null }), 1200)),
+      ]);
+      if (flagRow && typeof flagRow.enabled === 'boolean') {
+        paidSalesFlagEnabled = flagRow.enabled;
+      }
+    } catch {
+      // Keep fail-closed env/default flag value
     }
-  } catch {
-    // Keep fail-closed env/default flag value
   }
 
   if (!paidSalesFlagEnabled) {
@@ -88,28 +92,35 @@ export async function getPaidLaunchGateState(): Promise<PaidLaunchGateEvaluation
     hasEvidence: false,
   }));
 
-  try {
-    const admin = createSupabaseAdminClient();
-    const { data, error } = await admin
-      .from('launch_gates')
-      .select('slug, name, status, evidence')
-      .eq('edition_id', EDITION_ID)
-      .in('slug', [...REQUIRED_PAYMENT_LAUNCH_GATE_SLUGS]);
+  if (!isHarness) {
+    try {
+      const admin = createSupabaseAdminClient();
+      const { data, error } = await Promise.race([
+        admin
+          .from('launch_gates')
+          .select('slug, name, status, evidence')
+          .eq('edition_id', EDITION_ID)
+          .in('slug', [...REQUIRED_PAYMENT_LAUNCH_GATE_SLUGS]),
+        new Promise<{ data: null; error: Error }>((resolve) =>
+          setTimeout(() => resolve({ data: null, error: new Error('timeout') }), 1200),
+        ),
+      ]);
 
-    if (!error && data && data.length > 0) {
-      const bySlug = new Map(data.map((g) => [g.slug, g]));
-      gates = REQUIRED_PAYMENT_LAUNCH_GATE_SLUGS.map((slug) => {
-        const row = bySlug.get(slug);
-        return {
-          slug,
-          name: row?.name ?? slug,
-          status: row?.status ?? 'unapproved',
-          hasEvidence: Boolean(row?.evidence && row.evidence.trim().length > 0),
-        };
-      });
+      if (!error && data && data.length > 0) {
+        const bySlug = new Map(data.map((g) => [g.slug, g]));
+        gates = REQUIRED_PAYMENT_LAUNCH_GATE_SLUGS.map((slug) => {
+          const row = bySlug.get(slug);
+          return {
+            slug,
+            name: row?.name ?? slug,
+            status: row?.status ?? 'unapproved',
+            hasEvidence: Boolean(row?.evidence && row.evidence.trim().length > 0),
+          };
+        });
+      }
+    } catch {
+      // Keep fail-closed unapproved defaults when admin client is unavailable
     }
-  } catch {
-    // Keep fail-closed unapproved defaults when admin client is unavailable
   }
 
   for (const gate of gates) {

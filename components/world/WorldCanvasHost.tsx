@@ -156,7 +156,7 @@ export function WorldCanvasHost({ immersiveEnabled }: { immersiveEnabled: boolea
           className="absolute inset-0"
           style={{
             background:
-              'linear-gradient(180deg, rgba(7,18,14,0.48) 0%, rgba(7,18,14,0.68) 55%, rgba(7,18,14,0.98) 100%)',
+              'linear-gradient(180deg, rgba(7,18,14,0.22) 0%, rgba(7,18,14,0.48) 55%, rgba(7,18,14,0.94) 100%)',
           }}
         />
       </div>

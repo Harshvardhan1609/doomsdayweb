@@ -101,8 +101,12 @@ export async function submitInterestAction(input: unknown): Promise<
   let recordId = '';
   let updated = false;
 
-  try {
-    const admin = createSupabaseAdminClient();
+  const isHarness =
+    process.env.E2E_TEST_HARNESS === '1' && process.env.NODE_ENV !== 'production';
+
+  if (!isHarness) {
+    try {
+      const admin = createSupabaseAdminClient();
     const { data: existing, error: fetchErr } = await admin
       .from('interest_registrations')
       .select('id')
@@ -172,12 +176,13 @@ export async function submitInterestAction(input: unknown): Promise<
           status: 'queued',
         });
       }
+      }
+    } catch (err) {
+      logServerEvent('warn', 'interest_db_fallback_used', correlationId, {
+        email: emailLower,
+        reason: err instanceof Error ? err.message : 'unknown',
+      });
     }
-  } catch (err) {
-    logServerEvent('warn', 'interest_db_fallback_used', correlationId, {
-      email: emailLower,
-      reason: err instanceof Error ? err.message : 'unknown',
-    });
   }
 
   if (!recordId) {
