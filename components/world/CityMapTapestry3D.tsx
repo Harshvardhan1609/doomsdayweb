@@ -6,6 +6,8 @@ import { useWorldStore } from '@/lib/world/store';
 
 export function CityMapTapestry3D() {
   const storyPanels = useWorldStore((s) => s.storyPanels);
+  const activeChapter = useWorldStore((s) => s.activeChapter);
+  const visible = activeChapter === 'zones' || activeChapter === 'passes' || activeChapter === 'community' || activeChapter === 'finale';
 
   const panelStatusByZone = useMemo(() => {
     const map = new Map<ZoneId, 'fractured' | 'in_progress' | 'restored'>();
@@ -16,7 +18,7 @@ export function CityMapTapestry3D() {
   }, [storyPanels]);
 
   return (
-    <group name="City_Map_Tapestry" position={[5.6, 4.1, -11.4]} rotation={[0, -Math.PI * 0.24, 0]}>
+    <group visible={visible} name="City_Map_Tapestry" position={[5.6, 4.1, -11.4]} rotation={[0, -Math.PI * 0.24, 0]}>
       {/* Tapestry steel-and-sandstone backing frame */}
       <mesh>
         <boxGeometry args={[3.9, 2.7, 0.1]} />

@@ -151,12 +151,12 @@ export function WorldCanvasHost({ immersiveEnabled }: { immersiveEnabled: boolea
             <LoadedCanvas shouldAnimate={shouldAnimate} attemptKey={attemptKey} />
           </div>
         )}
-        {/* Protective obsidian contrast scrim so 2D hero & WCAG AA contrast never dip */}
+        {/* Directional obsidian contrast scrim keeping left hero typography AAA-crisp while revealing the full-bleed scene */}
         <div
           className="absolute inset-0"
           style={{
             background:
-              'linear-gradient(180deg, rgba(7,18,14,0.22) 0%, rgba(7,18,14,0.48) 55%, rgba(7,18,14,0.94) 100%)',
+              'linear-gradient(95deg, rgba(3,8,6,0.82) 0%, rgba(7,18,14,0.44) 48%, rgba(7,18,14,0.18) 100%), linear-gradient(180deg, rgba(3,8,6,0.18) 0%, rgba(7,18,14,0.34) 60%, rgba(3,8,6,0.92) 100%)',
           }}
         />
       </div>

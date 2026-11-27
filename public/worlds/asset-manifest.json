@@ -61,19 +61,6 @@
       "lod": "medium-and-cinematic",
       "approvalStatus": "approved",
       "fallback": "throne-poster.webp"
-    },
-    {
-      "id": "throne-incursion-video-loop",
-      "file": "throne-incursion-loop.mp4",
-      "kind": "video-texture",
-      "initialPayload": false,
-      "source": "Original Gemini / Veo looping video supplied by SIN School of AI",
-      "licence": "Owned Original IP (SIN Technologies)",
-      "author": "SINVERSE Visual Direction",
-      "textureDims": { "width": 1280, "height": 720 },
-      "lod": "streaming-video-texture",
-      "approvalStatus": "approved",
-      "fallback": "throne-incursion-plate.jpg"
     }
   ]
 }

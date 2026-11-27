@@ -22,7 +22,7 @@ export function ChapterHudRail() {
 
   return (
     <div
-      className="pointer-events-auto fixed top-1/2 right-4 z-30 hidden -translate-y-1/2 flex-col items-end gap-2 rounded-[999px] border border-gold-500/30 bg-obsidian-950/75 px-2.5 py-3 shadow-[0_0_24px_rgba(14,122,69,0.22)] backdrop-blur-md xl:flex"
+      className="pointer-events-auto fixed top-1/2 right-4 z-30 hidden -translate-y-1/2 flex-col items-end gap-2 rounded-[999px] border border-gold-500/30 bg-obsidian-950/75 px-2.5 py-3 shadow-[0_0_24px_rgba(14,122,69,0.22)] backdrop-blur-md 2xl:flex"
     >
       <span className="font-mono text-[10px] tracking-[0.16em] text-gold-300">
         {String(pct).padStart(2, '0')}%

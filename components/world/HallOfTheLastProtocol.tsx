@@ -9,8 +9,6 @@ import { useWorldStore } from '@/lib/world/store';
 import {
   createDustPointsMaterial,
   createGodRayMaterial,
-  createLancetArchShape,
-  createSandstoneNormalTexture,
   createStepwellCausticsMaterial,
 } from './proceduralMaterials';
 import { HallChapters3D } from './HallChapters3D';
@@ -24,8 +22,6 @@ export function HallOfTheLastProtocol() {
   const isMobile = useWorldStore((s) => s.isMobile);
   const caps = useMemo(() => computeTierCaps(resolvedTier, isMobile), [resolvedTier, isMobile]);
 
-  const columnsRef = useRef<THREE.InstancedMesh>(null);
-  const jaaliRef = useRef<THREE.InstancedMesh>(null);
   const shaderRefs = useRef<{
     godRayMat: THREE.ShaderMaterial | null;
     dustMat: THREE.ShaderMaterial | null;
@@ -34,7 +30,7 @@ export function HallOfTheLastProtocol() {
 
   const [emblemTexture, setEmblemTexture] = useState<THREE.Texture | null>(null);
 
-  // Load crisp brand S monogram texture onto floating throne emblem without CORS hotlinking
+  // Load crisp brand S monogram texture onto Finale crest
   useEffect(() => {
     let active = true;
     const loader = new THREE.TextureLoader();
@@ -50,9 +46,7 @@ export function HallOfTheLastProtocol() {
         setEmblemTexture(tex);
       },
       undefined,
-      () => {
-        // Fail silently; steel & emerald medallion bezel still renders
-      },
+      () => {},
     );
     return () => {
       active = false;
@@ -65,66 +59,20 @@ export function HallOfTheLastProtocol() {
     };
   }, [emblemTexture]);
 
-  // Procedural geometries & materials (disposed cleanly on unmount)
+  // Procedural reflective metals, volumetric light beams, caustics & dust (ZERO chunky architectural blocks)
   const resources = useMemo(() => {
-    const sandstoneNormal = createSandstoneNormalTexture();
-
-    const emeraldGlass = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color('#0E7A45'),
-      emissive: new THREE.Color('#1FB85A'),
-      emissiveIntensity: 0.28,
-      transmission: 0.9,
-      thickness: 0.6,
-      ior: 1.57,
-      attenuationColor: new THREE.Color('#0E7A45'),
-      attenuationDistance: 1.6,
-      roughness: 0.12,
-      metalness: 0.05,
-    });
-
     const steelMaterial = new THREE.MeshStandardMaterial({
       color: new THREE.Color('#C7B484'),
       metalness: 1,
       roughness: 0.25,
     });
 
-    const sandstoneMaterial = new THREE.MeshStandardMaterial({
-      color: new THREE.Color('#9C6B45'),
-      roughness: 0.85,
-      metalness: 0.08,
-      normalMap: sandstoneNormal,
-      normalScale: new THREE.Vector2(0.55, 0.55),
-    });
-
-    const lancetShape = createLancetArchShape(2.1, 7.6);
-    const lancetGeometry = new THREE.ShapeGeometry(lancetShape, 18);
-
-    const frameOuter = createLancetArchShape(2.4, 8.0);
-    const frameHole = createLancetArchShape(2.04, 7.45);
-    frameOuter.holes.push(frameHole);
-    const lancetFrameGeo = new THREE.ExtrudeGeometry(frameOuter, {
-      depth: 0.28,
-      bevelEnabled: true,
-      bevelSegments: 2,
-      bevelSize: 0.03,
-      bevelThickness: 0.03,
-    });
-
-    const columnGeo = new THREE.CylinderGeometry(0.42, 0.5, 11.2, 12);
-    const jaaliGeo = new THREE.BoxGeometry(0.18, 4.4, 1.8);
     const godRayMat = createGodRayMaterial();
     const dustMat = createDustPointsMaterial();
     const causticsMat = createStepwellCausticsMaterial();
 
     return {
-      sandstoneNormal,
-      emeraldGlass,
       steelMaterial,
-      sandstoneMaterial,
-      lancetGeometry,
-      lancetFrameGeo,
-      columnGeo,
-      jaaliGeo,
       godRayMat,
       dustMat,
       causticsMat,
@@ -162,14 +110,7 @@ export function HallOfTheLastProtocol() {
   // Explicit disposal on unmount so route navigation leaks 0 geometries/materials/textures
   useEffect(() => {
     return () => {
-      resources.sandstoneNormal.dispose();
-      resources.emeraldGlass.dispose();
       resources.steelMaterial.dispose();
-      resources.sandstoneMaterial.dispose();
-      resources.lancetGeometry.dispose();
-      resources.lancetFrameGeo.dispose();
-      resources.columnGeo.dispose();
-      resources.jaaliGeo.dispose();
       resources.godRayMat.dispose();
       resources.dustMat.dispose();
       resources.causticsMat.dispose();
@@ -194,41 +135,6 @@ export function HallOfTheLastProtocol() {
       refs.causticsMat = null;
     };
   }, [resources]);
-
-  // Populate instanced sandstone columns and Rajput jaali screens
-  useEffect(() => {
-    const cols = columnsRef.current;
-    if (cols) {
-      const dummy = new THREE.Object3D();
-      const zPositions = [2, -2.5, -7, -11.5, -16];
-      let idx = 0;
-      for (const z of zPositions) {
-        for (const x of [-6.8, 6.8]) {
-          dummy.position.set(x, 5.6, z);
-          dummy.rotation.set(0, 0, 0);
-          dummy.updateMatrix();
-          cols.setMatrixAt(idx++, dummy.matrix);
-        }
-      }
-      cols.instanceMatrix.needsUpdate = true;
-    }
-
-    const jaalis = jaaliRef.current;
-    if (jaalis) {
-      const dummy = new THREE.Object3D();
-      const zPositions = [0, -4.7, -9.2, -13.8];
-      let idx = 0;
-      for (const z of zPositions) {
-        for (const x of [-8.4, 8.4]) {
-          dummy.position.set(x, 4.6, z);
-          dummy.rotation.set(0, 0, 0);
-          dummy.updateMatrix();
-          jaalis.setMatrixAt(idx++, dummy.matrix);
-        }
-      }
-      jaalis.instanceMatrix.needsUpdate = true;
-    }
-  }, []);
 
   // Deterministic CatmullRom camera spline + lookAt spline (0.0 -> 1.0 across Chapters 01-07)
   const { cameraCurve, lookCurve } = useMemo(() => {
@@ -322,11 +228,11 @@ export function HallOfTheLastProtocol() {
         if (dp < 0.02 && !store.introSkipped) {
           smoothCam.z += Math.max(0, 1 - elapsed * 0.35) * 1.4;
         }
-        // Subtle desktop mouse parallax (x/y) across all chapters for deep 3D parallax feel
+        // Pronounced Active-Theory style cursor depth parallax across Hero & Chapters
         if (!store.isMobile) {
-          const parallaxScale = store.activeChapter === 'worlds' ? 0.95 : 0.58;
+          const parallaxScale = store.activeChapter === 'worlds' ? 1.15 : 0.95;
           smoothCam.x += store.pointerParallax.x * parallaxScale;
-          smoothCam.y += store.pointerParallax.y * (parallaxScale * 0.48);
+          smoothCam.y += store.pointerParallax.y * (parallaxScale * 0.45);
         }
 
         const damp = 1 - Math.exp(-delta * 7.5);
@@ -439,75 +345,13 @@ export function HallOfTheLastProtocol() {
         ))}
       </group>
 
-      {/* Instanced Sandstone Columns */}
-      <instancedMesh
-        ref={columnsRef}
-        name="Sandstone_Column_Instanced"
-        args={[resources.columnGeo, resources.sandstoneMaterial, 10]}
-        castShadow={caps.shadows}
-        receiveShadow={caps.shadows}
-      />
-
-      {/* Instanced Jaali Screens */}
-      <instancedMesh
-        ref={jaaliRef}
-        name="Jaali_Screen_Instanced"
-        args={[resources.jaaliGeo, resources.sandstoneMaterial, 8]}
-      />
-
-      {/* Jharokha Upper Balconies */}
-      <group name="Jharokha_Balcony_Left" position={[-8.2, 7.4, -7.0]}>
-        <mesh material={resources.sandstoneMaterial}>
-          <boxGeometry args={[1.4, 0.55, 11.5]} />
-        </mesh>
-        <mesh position={[0.4, 0.45, 0]} material={resources.steelMaterial}>
-          <boxGeometry args={[0.12, 0.5, 11.5]} />
-        </mesh>
-      </group>
-      <group name="Jharokha_Balcony_Right" position={[8.2, 7.4, -7.0]}>
-        <mesh material={resources.sandstoneMaterial}>
-          <boxGeometry args={[1.4, 0.55, 11.5]} />
-        </mesh>
-        <mesh position={[-0.4, 0.45, 0]} material={resources.steelMaterial}>
-          <boxGeometry args={[0.12, 0.5, 11.5]} />
-        </mesh>
-      </group>
-
-      {/* Tall Lancet Stained-Glass Windows Behind the Throne */}
-      {[-3.4, 0, 3.4].map((xPos, idx) => {
-        const bayName =
-          idx === 0
-            ? 'Lancet_Window_Bay_Left'
-            : idx === 1
-              ? 'Lancet_Window_Bay_Center'
-              : 'Lancet_Window_Bay_Right';
-        const scale = idx === 1 ? 1.2 : 0.92;
-        return (
-          <group key={bayName} name={bayName} position={[xPos, 1.4, -18.2]} scale={[scale, scale, 1]}>
-            <mesh geometry={resources.lancetGeometry} material={resources.emeraldGlass} />
-            <mesh
-              position={[0, 0, -0.1]}
-              geometry={resources.lancetFrameGeo}
-              material={resources.steelMaterial}
-            />
-            {/* Quatrefoil Tracery Medallion inside Lancet */}
-            <mesh position={[0, 5.1, 0.08]} material={resources.steelMaterial}>
-              <torusGeometry args={[0.52, 0.045, 8, 24]} />
-            </mesh>
-            <mesh position={[0, 2.5, 0.08]} material={resources.steelMaterial}>
-              <boxGeometry args={[0.06, 4.8, 0.06]} />
-            </mesh>
-          </group>
-        );
-      })}
-
-      {/* Volumetric God Ray Cones from Lancet Windows */}
+      {/* Volumetric God Ray Cones from Cathedral Ceiling */}
       {caps.godRaysMode !== 'none' && (
         <group name="Volumetric_GodRay_Cones">
           {[-3.4, 0, 3.4].map((xPos, idx) => (
             <mesh
               key={xPos}
-              position={[xPos * 0.72, 4.8, -11.8]}
+              position={[xPos * 0.72 + 1.1, 4.8, -11.8]}
               rotation={[Math.PI * 0.34, 0, 0]}
               material={resources.godRayMat}
             >
@@ -517,7 +361,7 @@ export function HallOfTheLastProtocol() {
         </group>
       )}
 
-      {/* Animated Stepwell Caustic Shimmer Pool around Dais */}
+      {/* Animated Stepwell Caustic Shimmer Pool on Reflective Obsidian Floor */}
       <mesh
         name="Stepwell_Caustics_Pool"
         rotation={[-Math.PI / 2, 0, 0]}
@@ -527,13 +371,12 @@ export function HallOfTheLastProtocol() {
         <planeGeometry args={[14.5, 14.5]} />
       </mesh>
 
-      {/* Photorealistic AI Reality-Incursion Cathedral & Shattered Citadel Plates + Veo VideoTexture Loop */}
-      <IncursionBackdrop3D videoClipUrl="/worlds/throne-incursion-loop.mp4" />
+      {/* Pure Photorealistic Cathedral Throne & Shattered Citadel Plates + Liquid Metal GLSL Fold Backdrop (NO masked figure video) */}
+      <IncursionBackdrop3D />
 
-      {/* Stepped PBR Sovereign Sanctuary Throne + Astrolabe Halo + Swirling Particle Torus */}
+      {/* Stepped PBR Sovereign Sanctuary Dais Apron + Astrolabe Halo + Swirling Particle Torus */}
       <RealisticThrone3D
         caps={caps}
-        sandstoneMaterial={resources.sandstoneMaterial}
         emblemTexture={emblemTexture}
       />
 

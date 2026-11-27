@@ -1,10 +1,9 @@
 import { getLocale, getTranslations } from 'next-intl/server';
 import {
+  Calendar,
   ArrowRight,
   Award,
   Building2,
-  Calendar,
-  MapPin,
   ShieldCheck,
   Store,
   Ticket,
@@ -20,10 +19,8 @@ import {
 import { ButtonLink, GlassPanel, Logo, StatusPill, ZoneBadge } from '@/components/ui';
 import { ScrollStoryboardController } from '@/components/world/ScrollStoryboardController';
 import { ChapterHudRail } from '@/components/world/ChapterHudRail';
-import { HeroParallaxCard } from '@/components/public/HeroParallaxCard';
 import {
   DualVelocityMarquee,
-  VideoMaskedProtocolBanner,
   ZenRollText,
 } from '@/components/public/ZenHeroPrimitives';
 import { PassCardArtwork } from '@/components/public/PassCardArtwork';
@@ -60,96 +57,73 @@ export default async function HomePage() {
         {isHi ? 'चैप्टर 00: प्रोटोकॉल आरंभ' : 'Chapter 00: Hall Igniting'}
       </div>
 
-      {/* Chapter 01 — The Empty Throne (0-15%) */}
+      {/* Chapter 01 — Full-Bleed Atmospheric Parallax Hero (0-15%) */}
       <section
         id="throne"
         aria-labelledby="throne-heading"
-        className="protocol-container relative pt-10 pb-16 md:pt-16 md:pb-24"
+        className="protocol-container relative flex min-h-[78dvh] items-center pt-12 pb-16 md:pt-16 md:pb-24"
       >
-        <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
-          <div className="space-y-6 lg:col-span-7">
-            <div className="flex flex-wrap items-center gap-3">
-              <StatusPill tone="proposed">{t('common.proposedBadge')}</StatusPill>
-              <span className="type-micro text-gold-400">{t('hero.eyebrow')}</span>
-            </div>
-
-            <div className="py-1">
-              <Logo variant="lockup" widthPx={340} withClearSpace={false} priority locale={locale} />
-            </div>
-
-            <h1 id="throne-heading" className="type-display animate-protocol-title">
-              {t('hero.subtitle')}
-            </h1>
-
-            <p className="type-h3 text-gold-300">{t('hero.tagline')}</p>
-
-            <p className="type-body max-w-xl text-gold-400">{t('hero.storyLead')}</p>
-
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-y border-obsidian-600 py-3 text-[14px] text-gold-300">
-              <span className="inline-flex items-center gap-2">
-                <Calendar className="h-4 w-4 text-emerald-400" strokeWidth={1.5} aria-hidden="true" />
-                <span>{t('hero.metaLine')}</span>
-              </span>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3 pt-2">
-              <ButtonLink href="/register" variant="primary" size="lg">
-                <ZenRollText text={t('hero.ctaRegisterInterest')} />
-                <ArrowRight className="h-4 w-4 text-obsidian-950" strokeWidth={1.5} aria-hidden="true" />
-              </ButtonLink>
-              <ButtonLink href="/events" variant="secondary" size="lg">
-                <ZenRollText text={t('hero.ctaExploreEvents')} />
-              </ButtonLink>
-              <ButtonLink href="/passes" variant="ghost" size="lg">
-                {t('hero.ctaPasses')}
-              </ButtonLink>
-            </div>
-
-            {/* Direct chapter jump links (keyboard & hash navigable) */}
-            <nav
-              aria-label={isHi ? 'कथा अध्याय सूचकांक' : 'Story chapters'}
-              className="flex flex-wrap gap-2 pt-1 text-xs"
-            >
-              {[
-                { href: '#throne', label: isHi ? '01 सिंहासन' : '01 Throne' },
-                { href: '#fracture', label: isHi ? '02 दरार' : '02 Fracture' },
-                { href: '#worlds', label: isHi ? '03 जिले' : '03 Districts' },
-                { href: '#zones', label: isHi ? '04 प्रणालियाँ' : '04 Systems' },
-                { href: '#passes', label: isHi ? '05 पास' : '05 Passes' },
-                { href: '#community', label: isHi ? '06 समुदाय' : '06 Community' },
-                { href: '#finale', label: isHi ? '07 समापन' : '07 Finale' },
-              ].map((ch) => (
-                <a
-                  key={ch.href}
-                  href={ch.href}
-                  className="rounded-[2px] border border-obsidian-600 bg-obsidian-900/80 px-2.5 py-1 font-mono text-[11px] text-gold-400 hover:border-gold-500/60 hover:text-white"
-                >
-                  {ch.label}
-                </a>
-              ))}
-            </nav>
+        <div className="max-w-2xl space-y-6" data-parallax-speed="0.28">
+          <div className="flex flex-wrap items-center gap-3">
+            <StatusPill tone="proposed">{t('common.proposedBadge')}</StatusPill>
+            <span className="type-micro text-gold-400">{t('hero.eyebrow')}</span>
           </div>
 
-          {/* 2D Poster + Interactive 3D Parallax & Veo Video Portal Slot */}
-          <div className="lg:col-span-5 space-y-3" data-parallax-speed="-0.35">
-            <VideoMaskedProtocolBanner />
-            <GlassPanel ornate className="p-3 sm:p-4">
-              <figure className="space-y-3">
-                <HeroParallaxCard
-                  posterSrc="/worlds/throne-poster.webp"
-                  videoSrc="/worlds/throne-incursion-loop.mp4"
-                  posterAlt={t('hero.posterAlt')}
-                />
-                <figcaption className="flex items-center justify-between gap-2">
-                  <span className="type-micro text-gold-400">{t('hero.posterCaption')}</span>
-                  <span className="inline-flex items-center gap-1 font-mono text-[11px] text-emerald-400 uppercase">
-                    <MapPin className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
-                    JODHPUR
-                  </span>
-                </figcaption>
-              </figure>
-            </GlassPanel>
+          <div className="py-1">
+            <Logo variant="lockup" widthPx={340} withClearSpace={false} priority locale={locale} />
           </div>
+
+          <h1 id="throne-heading" className="type-display animate-protocol-title">
+            {t('hero.subtitle')}
+          </h1>
+
+          <p className="type-h3 text-gold-300">{t('hero.tagline')}</p>
+
+          <p className="type-body max-w-xl text-gold-400">{t('hero.storyLead')}</p>
+
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-y border-obsidian-600/80 py-3 text-[14px] text-gold-300">
+            <span className="inline-flex items-center gap-2">
+              <Calendar className="h-4 w-4 text-emerald-400" strokeWidth={1.5} aria-hidden="true" />
+              <span>{t('hero.metaLine')}</span>
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 pt-2">
+            <ButtonLink href="/register" variant="primary" size="lg">
+              <ZenRollText text={t('hero.ctaRegisterInterest')} />
+              <ArrowRight className="h-4 w-4 text-obsidian-950" strokeWidth={1.5} aria-hidden="true" />
+            </ButtonLink>
+            <ButtonLink href="/events" variant="secondary" size="lg">
+              <ZenRollText text={t('hero.ctaExploreEvents')} />
+            </ButtonLink>
+            <ButtonLink href="/passes" variant="ghost" size="lg">
+              {t('hero.ctaPasses')}
+            </ButtonLink>
+          </div>
+
+          {/* Direct chapter jump links (keyboard & hash navigable) */}
+          <nav
+            aria-label={isHi ? 'कथा अध्याय सूचकांक' : 'Story chapters'}
+            className="flex flex-wrap gap-2 pt-1 text-xs"
+          >
+            {[
+              { href: '#throne', label: isHi ? '01 सिंहासन' : '01 Throne' },
+              { href: '#fracture', label: isHi ? '02 दरार' : '02 Fracture' },
+              { href: '#worlds', label: isHi ? '03 जिले' : '03 Districts' },
+              { href: '#zones', label: isHi ? '04 प्रणालियाँ' : '04 Systems' },
+              { href: '#passes', label: isHi ? '05 पास' : '05 Passes' },
+              { href: '#community', label: isHi ? '06 समुदाय' : '06 Community' },
+              { href: '#finale', label: isHi ? '07 समापन' : '07 Finale' },
+            ].map((ch) => (
+              <a
+                key={ch.href}
+                href={ch.href}
+                className="rounded-[2px] border border-obsidian-600 bg-obsidian-900/80 px-2.5 py-1 font-mono text-[11px] text-gold-400 hover:border-gold-500/60 hover:text-white"
+              >
+                {ch.label}
+              </a>
+            ))}
+          </nav>
         </div>
       </section>
 
