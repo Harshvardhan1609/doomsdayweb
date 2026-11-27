@@ -532,3 +532,91 @@ export function createParticleTorusMaterial(): THREE.ShaderMaterial {
     `,
   });
 }
+
+/**
+ * ZEN-style procedural liquid-metal / folded obsidian-emerald GLSL shader backdrop
+ * responding smoothly to cursor pointer, scroll progress, velocity, and Null Engine bursts.
+ */
+export function createLiquidMetalFoldMaterial(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: {
+      uTime: { value: 0 },
+      uProgress: { value: 0 },
+      uVelocity: { value: 0 },
+      uMouse: { value: new THREE.Vector2(0, 0) },
+      uGlitch: { value: 0 },
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform float uProgress;
+      uniform float uVelocity;
+      uniform vec2 uMouse;
+      uniform float uGlitch;
+      varying vec2 vUv;
+
+      float hash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+      }
+
+      float noise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
+          mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+          u.y
+        );
+      }
+
+      float fbm(vec2 p) {
+        float val = 0.0;
+        float amp = 0.52;
+        for (int i = 0; i < 4; i++) {
+          val += amp * noise(p);
+          p = p * 2.03 + vec2(1.7, 9.2);
+          amp *= 0.5;
+        }
+        return val;
+      }
+
+      void main() {
+        vec2 uv = (vUv - 0.5) * vec2(1.8, 1.0);
+        float t = uTime * 0.14 + uProgress * 2.4;
+
+        // Pointer + velocity fold distortion
+        vec2 warp = vec2(
+          fbm(uv * 1.9 + vec2(t, -t * 0.6) + uMouse * 0.35),
+          fbm(uv * 2.2 - vec2(-t * 0.5, t * 0.8) - uMouse * 0.25)
+        );
+        float fold = fbm(uv * 2.4 + warp * (1.85 + uVelocity * 0.8));
+
+        // Specular ridge highlights simulating folded obsidian metal & emerald foil
+        float ridge = pow(clamp(1.0 - abs(fold - 0.52) * 3.8, 0.0, 1.0), 2.4);
+        float highlight = smoothstep(0.62, 0.96, fold);
+
+        vec3 obsidian = vec3(0.012, 0.032, 0.024);
+        vec3 emerald = vec3(0.055, 0.48, 0.27);
+        vec3 gold = vec3(0.78, 0.70, 0.51);
+        vec3 red = vec3(0.78, 0.06, 0.18);
+
+        vec3 col = mix(obsidian, emerald * 0.72, highlight * 0.85);
+        col += gold * ridge * (0.36 + uVelocity * 0.25);
+        col = mix(col, red * 0.75, uGlitch * ridge * 0.9);
+
+        float edgeFade = smoothstep(0.0, 0.15, vUv.x) * smoothstep(1.0, 0.85, vUv.x)
+                       * smoothstep(0.0, 0.15, vUv.y) * smoothstep(1.0, 0.85, vUv.y);
+        gl_FragColor = vec4(col, 0.62 * edgeFade);
+      }
+    `,
+  });
+}

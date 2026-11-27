@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useWorldStore } from '@/lib/world/store';
+import { createLiquidMetalFoldMaterial } from './proceduralMaterials';
 
 function createIncursionBackdropMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
@@ -77,15 +78,18 @@ export function IncursionBackdrop3D({
   const shaderRefs = useRef<{
     throneMat: THREE.ShaderMaterial | null;
     fractureMat: THREE.ShaderMaterial | null;
+    metalMat: THREE.ShaderMaterial | null;
     throneTex: THREE.Texture | null;
     fractureTex: THREE.Texture | null;
-  }>({ throneMat: null, fractureMat: null, throneTex: null, fractureTex: null });
+  }>({ throneMat: null, fractureMat: null, metalMat: null, throneTex: null, fractureTex: null });
 
   const resources = useMemo(() => {
     const planeGeo = new THREE.PlaneGeometry(24, 13.5, 24, 16);
+    const metalGeo = new THREE.PlaneGeometry(42, 24);
     const throneMat = createIncursionBackdropMaterial();
     const fractureMat = createIncursionBackdropMaterial();
-    return { planeGeo, throneMat, fractureMat };
+    const metalMat = createLiquidMetalFoldMaterial();
+    return { planeGeo, metalGeo, throneMat, fractureMat, metalMat };
   }, []);
 
   // Load high-res photorealistic plates cleanly & optionally upgrade throne plate to Veo VideoTexture
@@ -169,11 +173,13 @@ export function IncursionBackdrop3D({
     const refs = shaderRefs.current;
     refs.throneMat = resources.throneMat;
     refs.fractureMat = resources.fractureMat;
+    refs.metalMat = resources.metalMat;
     refs.throneTex = throneTex;
     refs.fractureTex = fractureTex;
     return () => {
       refs.throneMat = null;
       refs.fractureMat = null;
+      refs.metalMat = null;
       refs.throneTex = null;
       refs.fractureTex = null;
     };
@@ -182,8 +188,10 @@ export function IncursionBackdrop3D({
   useEffect(() => {
     return () => {
       resources.planeGeo.dispose();
+      resources.metalGeo.dispose();
       resources.throneMat.dispose();
       resources.fractureMat.dispose();
+      resources.metalMat.dispose();
     };
   }, [resources]);
 
@@ -203,7 +211,17 @@ export function IncursionBackdrop3D({
         0.92
       : 0;
 
-    const { throneMat, fractureMat, throneTex: tTex, fractureTex: fTex } = shaderRefs.current;
+    const { throneMat, fractureMat, metalMat, throneTex: tTex, fractureTex: fTex } = shaderRefs.current;
+    if (metalMat) {
+      const u = metalMat.uniforms;
+      if (u.uTime) u.uTime.value = t;
+      if (u.uProgress) u.uProgress.value = p;
+      if (u.uVelocity) u.uVelocity.value = vel;
+      if (u.uGlitch) u.uGlitch.value = glitch;
+      if (u.uMouse && u.uMouse.value instanceof THREE.Vector2) {
+        u.uMouse.value.lerp(new THREE.Vector2(store.pointerParallax.x, store.pointerParallax.y), 0.08);
+      }
+    }
     if (throneMat) {
       const u = throneMat.uniforms;
       if (u.uMap && u.uMap.value !== tTex) u.uMap.value = tTex;
@@ -256,6 +274,13 @@ export function IncursionBackdrop3D({
 
   return (
     <group name="Incursion_Photorealistic_Stage">
+      {/* ZEN-inspired Liquid Obsidian & Emerald Fold GLSL Metal Backdrop */}
+      <mesh
+        name="Liquid_Metal_Fold_Cyclorama"
+        position={[0, 5.0, -34.5]}
+        geometry={resources.metalGeo}
+        material={resources.metalMat}
+      />
       <mesh
         ref={throneMeshRef}
         position={[0, 4.65, -19.8]}

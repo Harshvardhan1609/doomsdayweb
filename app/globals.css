@@ -353,3 +353,53 @@ html[lang='hi'] .type-h2 {
     opacity: 1;
   }
 }
+
+/* ZEN Shader Agency inspired marquee & roll-hover effects */
+@keyframes zen-marquee-left {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes zen-marquee-right {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.zen-marquee-track-left {
+  display: flex;
+  width: max-content;
+  animation: zen-marquee-left 34s linear infinite;
+}
+
+.zen-marquee-track-right {
+  display: flex;
+  width: max-content;
+  animation: zen-marquee-right 38s linear infinite;
+}
+
+.zen-marquee-container:hover .zen-marquee-track-left,
+.zen-marquee-container:hover .zen-marquee-track-right {
+  animation-play-state: paused;
+}
+
+.zen-roll-trigger:hover .zen-roll-char {
+  transform: translateY(-100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zen-marquee-track-left,
+  .zen-marquee-track-right {
+    animation: none !important;
+  }
+  .zen-roll-trigger:hover .zen-roll-char {
+    transform: none !important;
+  }
+}

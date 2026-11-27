@@ -21,6 +21,11 @@ import { ButtonLink, GlassPanel, Logo, StatusPill, ZoneBadge } from '@/component
 import { ScrollStoryboardController } from '@/components/world/ScrollStoryboardController';
 import { ChapterHudRail } from '@/components/world/ChapterHudRail';
 import { HeroParallaxCard } from '@/components/public/HeroParallaxCard';
+import {
+  DualVelocityMarquee,
+  VideoMaskedProtocolBanner,
+  ZenRollText,
+} from '@/components/public/ZenHeroPrimitives';
 import { PassCardArtwork } from '@/components/public/PassCardArtwork';
 import {
   CityMapTapestrySection,
@@ -89,11 +94,11 @@ export default async function HomePage() {
 
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <ButtonLink href="/register" variant="primary" size="lg">
-                {t('hero.ctaRegisterInterest')}
+                <ZenRollText text={t('hero.ctaRegisterInterest')} />
                 <ArrowRight className="h-4 w-4 text-obsidian-950" strokeWidth={1.5} aria-hidden="true" />
               </ButtonLink>
               <ButtonLink href="/events" variant="secondary" size="lg">
-                {t('hero.ctaExploreEvents')}
+                <ZenRollText text={t('hero.ctaExploreEvents')} />
               </ButtonLink>
               <ButtonLink href="/passes" variant="ghost" size="lg">
                 {t('hero.ctaPasses')}
@@ -126,7 +131,8 @@ export default async function HomePage() {
           </div>
 
           {/* 2D Poster + Interactive 3D Parallax & Veo Video Portal Slot */}
-          <div className="lg:col-span-5" data-parallax-speed="-0.35">
+          <div className="lg:col-span-5 space-y-3" data-parallax-speed="-0.35">
+            <VideoMaskedProtocolBanner />
             <GlassPanel ornate className="p-3 sm:p-4">
               <figure className="space-y-3">
                 <HeroParallaxCard
@@ -146,6 +152,8 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      <DualVelocityMarquee />
 
       {/* Chapter 02 — Null Engine Fracture (15-28%) */}
       <section
