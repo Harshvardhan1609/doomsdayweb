@@ -15,6 +15,7 @@ import { HallChapters3D } from './HallChapters3D';
 import { CityMapTapestry3D } from './CityMapTapestry3D';
 import { RealisticThrone3D } from './RealisticThrone3D';
 import { IncursionBackdrop3D } from './IncursionBackdrop3D';
+import { MultiverseTimelines3D } from './MultiverseTimelines3D';
 import { PORTAL_ARC_POSITIONS } from './ZonePortalRoom3D';
 
 export function HallOfTheLastProtocol() {
@@ -345,13 +346,13 @@ export function HallOfTheLastProtocol() {
         ))}
       </group>
 
-      {/* Volumetric God Ray Cones from Cathedral Ceiling */}
+      {/* Perfectly Symmetrical Volumetric God Ray Cones */}
       {caps.godRaysMode !== 'none' && (
         <group name="Volumetric_GodRay_Cones">
-          {[-3.4, 0, 3.4].map((xPos, idx) => (
+          {[-3.8, 0, 3.8].map((xPos, idx) => (
             <mesh
               key={xPos}
-              position={[xPos * 0.72 + 1.1, 4.8, -11.8]}
+              position={[xPos * 0.72, 4.8, -11.8]}
               rotation={[Math.PI * 0.34, 0, 0]}
               material={resources.godRayMat}
             >
@@ -371,8 +372,11 @@ export function HallOfTheLastProtocol() {
         <planeGeometry args={[14.5, 14.5]} />
       </mesh>
 
-      {/* Pure Photorealistic Cathedral Throne & Shattered Citadel Plates + Liquid Metal GLSL Fold Backdrop (NO masked figure video) */}
+      {/* Pure Photorealistic Cathedral Throne & Shattered Citadel Plates + Liquid Metal GLSL Fold Backdrop */}
       <IncursionBackdrop3D />
+
+      {/* Symmetrical Multiverse Branching Timelines & Reality Incursion Plasma Strands */}
+      <MultiverseTimelines3D caps={caps} />
 
       {/* Stepped PBR Sovereign Sanctuary Dais Apron + Astrolabe Halo + Swirling Particle Torus */}
       <RealisticThrone3D

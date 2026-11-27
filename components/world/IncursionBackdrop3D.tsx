@@ -240,13 +240,12 @@ export function IncursionBackdrop3D({
     }
 
     if (throneMeshRef.current) {
-      const baseX = store.isMobile ? 0 : 2.1;
-      const parallaxX = store.isMobile ? 0 : -store.pointerParallax.x * 1.15;
-      const parallaxY = store.isMobile ? 0 : -store.pointerParallax.y * 0.55;
+      const parallaxX = store.isMobile ? 0 : -store.pointerParallax.x * 0.95;
+      const parallaxY = store.isMobile ? 0 : -store.pointerParallax.y * 0.5;
       const scrollLift = THREE.MathUtils.clamp(p * 3.8, 0, 1.4);
       throneMeshRef.current.position.x = THREE.MathUtils.lerp(
         throneMeshRef.current.position.x,
-        baseX + parallaxX,
+        parallaxX,
         0.08,
       );
       throneMeshRef.current.position.y = THREE.MathUtils.lerp(
@@ -284,7 +283,7 @@ export function IncursionBackdrop3D({
       />
       <mesh
         ref={throneMeshRef}
-        position={[2.1, 4.65, -19.8]}
+        position={[0, 4.65, -19.8]}
         geometry={resources.planeGeo}
         material={resources.throneMat}
         visible={Boolean(throneTex)}

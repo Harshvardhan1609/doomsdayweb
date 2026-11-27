@@ -15,6 +15,29 @@ import { computeServerApplicationTotalPaise, getRegistrationHarnessStore } from 
 import { queueTransactionalEmail } from '@/lib/server/email/outbox';
 import { createSupabaseAdminClient } from '@/lib/server/supabase/admin';
 
+async function mirrorPaymentWriteBestEffort(
+  op: (admin: ReturnType<typeof createSupabaseAdminClient>) => PromiseLike<unknown>
+): Promise<void> {
+  const isHarness =
+    process.env.E2E_TEST_HARNESS === '1' && process.env.NODE_ENV !== 'production';
+  if (isHarness) return;
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const admin = createSupabaseAdminClient();
+    await Promise.race([
+      Promise.resolve(op(admin)),
+      new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, 1000);
+      }),
+    ]);
+  } catch {
+    // Non-fatal in E2E/sandbox harness when remote DB is unreachable or migration 001400 is absent
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 export const UPGRADE_DEADLINE_UTC = '2026-12-10T12:30:00.000Z'; // 10 Dec 2026 18:00 IST
 export const TRANSFER_DEADLINE_UTC = '2026-12-20T12:30:00.000Z'; // 20 Dec 2026 18:00 IST
 
@@ -364,9 +387,8 @@ export async function createServerCheckoutOrder(params: {
   });
 
   // Also persist best-effort into Supabase if connected & schema matches
-  try {
-    const admin = createSupabaseAdminClient();
-    await admin.from('orders').insert({
+  await mirrorPaymentWriteBestEffort((admin) =>
+    admin.from('orders').insert({
       id: order.id,
       edition_id: order.editionId,
       buyer_profile_id: order.buyerProfileId,
@@ -381,10 +403,8 @@ export async function createServerCheckoutOrder(params: {
       terms_accepted_at: order.termsAcceptedAt,
       terms_snapshot: { passTypeId: order.passTypeId, totalPaise: order.totalPaise, currency: 'INR' },
       created_by: params.actorId,
-    });
-  } catch {
-    // Non-fatal in E2E/sandbox harness when remote DB doesn't yet have migration 001400 pushed
-  }
+    })
+  );
 
   return { ok: true, order };
 }
@@ -726,9 +746,8 @@ export async function processRazorpayWebhookRaw(params: {
   });
 
   // Sync best-effort into Supabase atomic fulfill_paid_order RPC if available
-  try {
-    const admin = createSupabaseAdminClient();
-    await admin.rpc('fulfill_paid_order', {
+  await mirrorPaymentWriteBestEffort((admin) =>
+    admin.rpc('fulfill_paid_order', {
       p_order_id: order.id,
       p_provider: 'razorpay',
       p_provider_order_id: order.providerOrderId,
@@ -740,10 +759,8 @@ export async function processRazorpayWebhookRaw(params: {
       p_token_hash: tokenHash,
       p_ticket_code: ticketCode,
       p_raw_payload: { eventType, providerOrderId },
-    });
-  } catch {
-    // Non-fatal in E2E/sandbox harness
-  }
+    })
+  );
 
   await queueTransactionalEmail({
     recipientProfileId: order.buyerProfileId,

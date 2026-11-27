@@ -57,19 +57,19 @@ export default async function HomePage() {
         {isHi ? 'चैप्टर 00: प्रोटोकॉल आरंभ' : 'Chapter 00: Hall Igniting'}
       </div>
 
-      {/* Chapter 01 — Full-Bleed Atmospheric Parallax Hero (0-15%) */}
+      {/* Chapter 01 — Perfectly Symmetrical Full-Bleed Multiverse & Cathedral Hero (0-15%) */}
       <section
         id="throne"
         aria-labelledby="throne-heading"
-        className="protocol-container relative flex min-h-[78dvh] items-center pt-12 pb-16 md:pt-16 md:pb-24"
+        className="protocol-container relative flex min-h-[82dvh] flex-col items-center justify-center pt-12 pb-16 text-center md:pt-16 md:pb-24"
       >
-        <div className="max-w-2xl space-y-6" data-parallax-speed="0.28">
-          <div className="flex flex-wrap items-center gap-3">
+        <div className="mx-auto flex max-w-3xl flex-col items-center space-y-6" data-parallax-speed="0.28">
+          <div className="flex flex-wrap items-center justify-center gap-3">
             <StatusPill tone="proposed">{t('common.proposedBadge')}</StatusPill>
             <span className="type-micro text-gold-400">{t('hero.eyebrow')}</span>
           </div>
 
-          <div className="py-1">
+          <div className="flex justify-center py-1">
             <Logo variant="lockup" widthPx={340} withClearSpace={false} priority locale={locale} />
           </div>
 
@@ -79,16 +79,16 @@ export default async function HomePage() {
 
           <p className="type-h3 text-gold-300">{t('hero.tagline')}</p>
 
-          <p className="type-body max-w-xl text-gold-400">{t('hero.storyLead')}</p>
+          <p className="type-body max-w-2xl text-gold-300">{t('hero.storyLead')}</p>
 
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-y border-obsidian-600/80 py-3 text-[14px] text-gold-300">
+          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 border-y border-obsidian-600/80 px-6 py-3 text-[14px] text-gold-300">
             <span className="inline-flex items-center gap-2">
               <Calendar className="h-4 w-4 text-emerald-400" strokeWidth={1.5} aria-hidden="true" />
               <span>{t('hero.metaLine')}</span>
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 pt-2">
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <ButtonLink href="/register" variant="primary" size="lg">
               <ZenRollText text={t('hero.ctaRegisterInterest')} />
               <ArrowRight className="h-4 w-4 text-obsidian-950" strokeWidth={1.5} aria-hidden="true" />
@@ -101,10 +101,10 @@ export default async function HomePage() {
             </ButtonLink>
           </div>
 
-          {/* Direct chapter jump links (keyboard & hash navigable) */}
+          {/* Direct chapter jump links (keyboard & hash navigable, centered symmetrically) */}
           <nav
             aria-label={isHi ? 'कथा अध्याय सूचकांक' : 'Story chapters'}
-            className="flex flex-wrap gap-2 pt-1 text-xs"
+            className="flex flex-wrap justify-center gap-2 pt-1 text-xs"
           >
             {[
               { href: '#throne', label: isHi ? '01 सिंहासन' : '01 Throne' },
@@ -168,7 +168,7 @@ export default async function HomePage() {
         aria-labelledby="worlds-heading"
         className="protocol-container border-t border-obsidian-600 py-16 md:py-24"
       >
-        <div className="mb-8 max-w-3xl space-y-2" data-parallax-speed="0.25">
+        <div className="mx-auto mb-8 max-w-3xl space-y-2 text-center" data-parallax-speed="0.25">
           <span className="type-micro text-emerald-400">
             {isHi ? 'अध्याय 03 · छह जिले' : 'CHAPTER 03 · WORLD MAP DISTRICTS'}
           </span>
@@ -191,7 +191,7 @@ export default async function HomePage() {
         aria-labelledby="zones-heading"
         className="protocol-container space-y-10 border-t border-obsidian-600 py-16 md:py-24"
       >
-        <div className="max-w-2xl space-y-3" data-parallax-speed="0.25">
+        <div className="mx-auto max-w-2xl space-y-3 text-center" data-parallax-speed="0.25">
           <span className="type-micro text-emerald-400">
             {isHi ? 'अध्याय 04 · छह प्रणालियाँ और मानचित्र' : 'CHAPTER 04 · ZONE SANCTUARIES & TAPESTRY'}
           </span>

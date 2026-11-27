@@ -138,12 +138,13 @@ export function RealisticThrone3D({ caps, emblemTexture }: RealisticThrone3DProp
 
   return (
     <group name="Sovereign_Sanctum_Throne">
-      {/* Subtle Floor Rim Glow & Atmospheric Light Rig */}
-      <pointLight position={[1.5, 3.8, -11.5]} intensity={14} distance={14} decay={2} color="#C7B484" />
-      <pointLight position={[1.5, 3.2, -15.5]} intensity={12} distance={14} decay={2} color="#1FB85A" />
+      {/* Perfectly Symmetrical Floor Rim Glow & Atmospheric Light Rig */}
+      <pointLight position={[-3.2, 3.8, -12.0]} intensity={11} distance={14} decay={2} color="#C7B484" />
+      <pointLight position={[3.2, 3.8, -12.0]} intensity={11} distance={14} decay={2} color="#C7B484" />
+      <pointLight position={[0, 3.4, -15.5]} intensity={14} distance={15} decay={2} color="#1FB85A" />
 
-      {/* Ultra-fine Parallax Astrolabe Rings + Swirling Particle Torus Framing the Cathedral */}
-      <group name="Throne_Astrolabe_Halo" position={[1.2, 4.45, -13.6]}>
+      {/* Centered Symmetrical Parallax Astrolabe Rings + Swirling Particle Torus */}
+      <group name="Throne_Astrolabe_Halo" position={[0, 4.55, -13.6]}>
         <mesh ref={outerRingRef} material={pbr.hairlineGold}>
           <torusGeometry args={[4.4, 0.015, 8, 64]} />
         </mesh>

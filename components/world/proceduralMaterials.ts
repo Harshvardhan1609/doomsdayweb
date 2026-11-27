@@ -620,3 +620,157 @@ export function createLiquidMetalFoldMaterial(): THREE.ShaderMaterial {
     `,
   });
 }
+
+/**
+ * Symmetrical cosmic multiverse branching timeline filament GLSL shader (inspired by branching
+ * dendritic energy rivers & colliding reality incursions). Uses ridged-multifractal FBM
+ * mirrored cleanly around center axis x = 0.5 with emerald/cyan plasma cores & crimson rifts.
+ */
+export function createMultiverseFilamentMaterial(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    uniforms: {
+      uTime: { value: 0 },
+      uProgress: { value: 0 },
+      uVelocity: { value: 0 },
+      uMouse: { value: new THREE.Vector2(0, 0) },
+      uGlitch: { value: 0 },
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform float uProgress;
+      uniform float uVelocity;
+      uniform vec2 uMouse;
+      uniform float uGlitch;
+      varying vec2 vUv;
+
+      float hash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+      }
+
+      float noise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
+          mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+          u.y
+        );
+      }
+
+      float ridgedFbm(vec2 p) {
+        float sum = 0.0;
+        float amp = 0.55;
+        float freq = 1.0;
+        for (int i = 0; i < 5; i++) {
+          float n = 1.0 - abs(noise(p * freq) * 2.0 - 1.0);
+          sum += pow(n, 3.0) * amp;
+          p += vec2(1.37, 2.19);
+          freq *= 2.06;
+          amp *= 0.52;
+        }
+        return sum;
+      }
+
+      void main() {
+        // Mirror X cleanly around center axis for strict cosmic symmetry
+        vec2 centered = vUv - vec2(0.5, 0.48);
+        vec2 symUv = vec2(abs(centered.x), centered.y);
+
+        float t = uTime * 0.24 + uProgress * 3.0;
+        float fracture = sin(clamp((uProgress - 0.06) / 0.36, 0.0, 1.0) * 3.14159);
+        float branchSpread = 0.35 + fracture * 0.65 + uVelocity * 0.35;
+
+        // Flowing primary timeline river + branching dendritic tendrils
+        vec2 flowA = vec2(symUv.x * 3.4 - t * 0.45, symUv.y * 4.2 + sin(symUv.x * 5.0 - t) * 0.18);
+        vec2 flowB = vec2(symUv.x * 6.5 - t * 0.72 + uMouse.x * 0.14, symUv.y * 7.8 + uMouse.y * 0.1);
+
+        float mainRiver = exp(-pow(abs(symUv.y) * (5.2 - branchSpread * 1.4), 1.6));
+        float filamentA = ridgedFbm(flowA + vec2(0.0, symUv.x * 1.4 * branchSpread));
+        float filamentB = ridgedFbm(flowB);
+
+        float strands = pow(clamp(filamentA * 0.85 + filamentB * 0.55, 0.0, 1.4), 2.3)
+                      * (0.45 + 0.85 * mainRiver);
+
+        // Travelling energy pulse outward along branches
+        float pulse = 0.68 + 0.32 * sin(symUv.x * 20.0 - uTime * 2.8 + filamentA * 4.0);
+        float coreWhite = smoothstep(0.62, 1.05, strands * pulse);
+
+        // Collision / incursion crimson sparks where branches cross during fracture or glitch
+        float clashZone = smoothstep(0.45, 0.92, filamentA * filamentB * 1.55) * (0.25 + fracture * 0.75 + uGlitch);
+
+        vec3 tealEmerald = vec3(0.11, 0.76, 0.56);
+        vec3 cyanIce = vec3(0.42, 0.90, 0.92);
+        vec3 pureCore = vec3(0.92, 0.99, 0.97);
+        vec3 incursionCrimson = vec3(0.86, 0.10, 0.24);
+        vec3 goldSpark = vec3(0.82, 0.73, 0.52);
+
+        vec3 col = mix(tealEmerald, cyanIce, smoothstep(0.25, 0.72, strands));
+        col = mix(col, pureCore, coreWhite * 0.82);
+        col = mix(col, mix(incursionCrimson, goldSpark, 0.38), clamp(clashZone * 0.85, 0.0, 0.88));
+
+        float radialMask = smoothstep(0.54, 0.12, length(centered * vec2(1.0, 1.15)));
+        float alpha = clamp(strands * pulse * radialMask * (0.58 + uVelocity * 0.28), 0.0, 0.9);
+        gl_FragColor = vec4(col, alpha);
+      }
+    `,
+  });
+}
+
+/**
+ * Travelling plasma pulse shader for sculpted 3D spline timeline strands.
+ */
+export function createTimelineStrandMaterial(isCrimsonBranch = false): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: {
+      uTime: { value: 0 },
+      uBranchSpread: { value: 0 },
+      uVelocity: { value: 0 },
+      uColorPrimary: {
+        value: new THREE.Color(isCrimsonBranch ? '#C8102E' : '#2EE06F'),
+      },
+      uColorSecondary: {
+        value: new THREE.Color(isCrimsonBranch ? '#F3E6C7' : '#64E9EE'),
+      },
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform float uBranchSpread;
+      uniform float uVelocity;
+      uniform vec3 uColorPrimary;
+      uniform vec3 uColorSecondary;
+      varying vec2 vUv;
+
+      void main() {
+        float waveA = pow(0.5 + 0.5 * sin(vUv.x * 22.0 - uTime * (2.6 + uVelocity * 3.0)), 4.0);
+        float waveB = pow(0.5 + 0.5 * sin(vUv.x * 11.0 - uTime * 1.4 + 1.5), 3.0);
+        float endFade = smoothstep(0.0, 0.14, vUv.x) * smoothstep(1.0, 0.86, vUv.x);
+        vec3 col = mix(uColorPrimary, uColorSecondary, waveA * 0.7 + 0.2);
+        col += vec3(0.9, 1.0, 0.98) * waveA * 0.45;
+        float alpha = endFade * (0.28 + waveA * 0.52 + waveB * 0.2 + uBranchSpread * 0.22);
+        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.92));
+      }
+    `,
+  });
+}
